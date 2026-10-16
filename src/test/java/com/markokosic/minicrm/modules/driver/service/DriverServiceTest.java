@@ -8,13 +8,17 @@ import com.markokosic.minicrm.exception.ResourceNotFoundException;
 import com.markokosic.minicrm.modules.driver.DriverMapper;
 import com.markokosic.minicrm.modules.driver.RemunerationConfigMapper;
 import com.markokosic.minicrm.modules.driver.dto.request.CreateDriverRequestDTO;
+import com.markokosic.minicrm.modules.driver.dto.request.CreateFixedPerShiftRemunerationConfigDTO;
 import com.markokosic.minicrm.modules.driver.dto.request.CreateFlatRateRemunerationConfigDTO;
+import com.markokosic.minicrm.modules.driver.dto.request.CreateFlatRatePercentageRemunerationConfigDTO;
 import com.markokosic.minicrm.modules.driver.dto.request.UpdateDriverRequestDTO;
 import com.markokosic.minicrm.modules.driver.dto.response.DriverResponseDTO;
 import com.markokosic.minicrm.modules.driver.dto.response.DriverSelectDTO;
 import com.markokosic.minicrm.modules.driver.model.Driver;
 import com.markokosic.minicrm.modules.driver.model.DriverRemunerationConfig;
 import com.markokosic.minicrm.modules.driver.model.DriverStatus;
+import com.markokosic.minicrm.modules.driver.model.FixedPerShiftRemunerationConfig;
+import com.markokosic.minicrm.modules.driver.model.FlatRatePercentageRemunerationConfig;
 import com.markokosic.minicrm.modules.driver.model.FlatRateRemunerationConfig;
 import com.markokosic.minicrm.modules.driver.repository.DriverRemunerationConfigRepository;
 import com.markokosic.minicrm.modules.driver.repository.DriverRepository;
@@ -39,6 +43,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -85,23 +90,23 @@ public class DriverServiceTest {
     @Test
     void testCreateDriver_whenValidRequest_shouldSaveAndReturnDriver() {
         // Arrange
-        CreateFlatRateRemunerationConfigDTO configDto = new CreateFlatRateRemunerationConfigDTO(
-                RemunerationModelType.FLAT_RATE, new BigDecimal("30.00"), null
+        CreateFixedPerShiftRemunerationConfigDTO configDto = new CreateFixedPerShiftRemunerationConfigDTO(
+                RemunerationModelType.FIXED_PER_SHIFT, new BigDecimal("30.00")
         );
         CreateDriverRequestDTO request = new CreateDriverRequestDTO(
-                "Max", "Mustermann", "max@email.com", "+436601234567", List.of(configDto)
+                "Max", "Mustermann", "max@email.com", "+436601234567", List.of(configDto), null
         );
 
         Driver driver = new Driver();
         driver.setFirstName("Max");
         driver.setLastName("Mustermann");
 
-        FlatRateRemunerationConfig config = new FlatRateRemunerationConfig();
-        config.setDriverFlatRatePayoutPerShift(new BigDecimal("30.00"));
+        FixedPerShiftRemunerationConfig config = new FixedPerShiftRemunerationConfig();
+        config.setDriverPayoutPerShift(new BigDecimal("30.00"));
 
         DriverResponseDTO expectedResponse = new DriverResponseDTO(
                 1L, null, "Max", "Mustermann", "max@email.com", "+436601234567",
-                DriverStatus.ACTIVE, Collections.emptyList(), LocalDateTime.now(), LocalDateTime.now()
+                DriverStatus.ACTIVE, Collections.emptyList(), Collections.emptyList(), LocalDateTime.now(), LocalDateTime.now()
         );
 
         when(driverMapper.toEntity(request)).thenReturn(driver);
@@ -124,19 +129,19 @@ public class DriverServiceTest {
     @Test
     void testCreateDriver_whenDuplicateConfigurations_shouldThrowBadRequestException() {
         // Arrange
-        CreateFlatRateRemunerationConfigDTO configDto1 = new CreateFlatRateRemunerationConfigDTO(
-                RemunerationModelType.FLAT_RATE, new BigDecimal("30.00"), null
+        CreateFixedPerShiftRemunerationConfigDTO configDto1 = new CreateFixedPerShiftRemunerationConfigDTO(
+                RemunerationModelType.FIXED_PER_SHIFT, new BigDecimal("30.00")
         );
-        CreateFlatRateRemunerationConfigDTO configDto2 = new CreateFlatRateRemunerationConfigDTO(
-                RemunerationModelType.FLAT_RATE, new BigDecimal("50.00"), null
+        CreateFixedPerShiftRemunerationConfigDTO configDto2 = new CreateFixedPerShiftRemunerationConfigDTO(
+                RemunerationModelType.FIXED_PER_SHIFT, new BigDecimal("50.00")
         );
         CreateDriverRequestDTO request = new CreateDriverRequestDTO(
-                "Max", "Mustermann", "max@email.com", "+436601234567", List.of(configDto1, configDto2)
+                "Max", "Mustermann", "max@email.com", "+436601234567", List.of(configDto1, configDto2), null
         );
 
         Driver driver = new Driver();
-        FlatRateRemunerationConfig config1 = new FlatRateRemunerationConfig();
-        FlatRateRemunerationConfig config2 = new FlatRateRemunerationConfig();
+        FixedPerShiftRemunerationConfig config1 = new FixedPerShiftRemunerationConfig();
+        FixedPerShiftRemunerationConfig config2 = new FixedPerShiftRemunerationConfig();
 
         when(driverMapper.toEntity(request)).thenReturn(driver);
         when(remunerationConfigMapper.toEntity(configDto1, driver)).thenReturn(config1);
@@ -159,7 +164,7 @@ public class DriverServiceTest {
 
         DriverResponseDTO expectedResponse = new DriverResponseDTO(
                 driverId, null, "Max", "Mustermann", "max@email.com", "+436601234567",
-                DriverStatus.ACTIVE, Collections.emptyList(), LocalDateTime.now(), LocalDateTime.now()
+                DriverStatus.ACTIVE, Collections.emptyList(), Collections.emptyList(), LocalDateTime.now(), LocalDateTime.now()
         );
 
         when(driverLookupService.validateDriverExistsOrThrow(driverId)).thenReturn(driver);
@@ -185,7 +190,7 @@ public class DriverServiceTest {
 
         DriverResponseDTO responseDto = new DriverResponseDTO(
                 1L, null, "Max", "Mustermann", "max@email.com", "+436601234567",
-                DriverStatus.ACTIVE, Collections.emptyList(), LocalDateTime.now(), LocalDateTime.now()
+                DriverStatus.ACTIVE, Collections.emptyList(), Collections.emptyList(), LocalDateTime.now(), LocalDateTime.now()
         );
 
         when(driverRepository.findAllByStatus(DriverStatus.ACTIVE, pageable)).thenReturn(page);
@@ -265,7 +270,7 @@ public class DriverServiceTest {
         // Arrange
         Long driverId = 1L;
         UpdateDriverRequestDTO request = new UpdateDriverRequestDTO(
-                "Moritz", null, null, null, null
+                "Moritz", null, null, null, null, null
         );
 
         Driver driver = new Driver();
@@ -274,7 +279,7 @@ public class DriverServiceTest {
 
         DriverResponseDTO expectedResponse = new DriverResponseDTO(
                 driverId, null, "Moritz", "Mustermann", "max@email.com", "+436601234567",
-                DriverStatus.ACTIVE, Collections.emptyList(), LocalDateTime.now(), LocalDateTime.now()
+                DriverStatus.ACTIVE, Collections.emptyList(), Collections.emptyList(), LocalDateTime.now(), LocalDateTime.now()
         );
 
         when(driverLookupService.validateDriverExistsOrThrow(driverId)).thenReturn(driver);
@@ -420,7 +425,7 @@ public class DriverServiceTest {
 
         DriverResponseDTO responseDTO = new DriverResponseDTO(
                 1L, userId, "Max", "Mustermann", "max@taxi.com", "+123456",
-                DriverStatus.ACTIVE, List.of(), null, null
+                DriverStatus.ACTIVE, List.of(), List.of(), null, null
         );
 
         when(driverRepository.findByUserId(userId)).thenReturn(Optional.of(driver));
@@ -467,7 +472,7 @@ public class DriverServiceTest {
     }
 
     @Test
-    void testGetMyRevenueOptions_WithFlatRate_ReturnsDriverFlatRatePayoutPerShift() {
+    void testGetMyRevenueOptions_WithAllowedFlatRate_ReturnsDriverSharePercentage() {
         Long userId = 5L;
         Driver driver = new Driver();
         driver.setId(1L);
@@ -479,13 +484,13 @@ public class DriverServiceTest {
         flatRateType.setDefaultPrice(new BigDecimal("36.00"));
         flatRateType.setFlatRateCode("VIE_AIRPORT");
 
-        com.markokosic.minicrm.modules.driver.model.FlatRateRemunerationConfig config =
-                new com.markokosic.minicrm.modules.driver.model.FlatRateRemunerationConfig();
+        FlatRatePercentageRemunerationConfig config = new FlatRatePercentageRemunerationConfig();
         config.setDriver(driver);
         config.setCurrent(true);
         config.setFlatRateType(flatRateType);
-        config.setDriverFlatRatePayoutPerShift(new BigDecimal("25.00"));
+        config.setDriverSharePercentage(new BigDecimal("0.1500"));
         driver.setRemunerationConfigs(List.of(config));
+        driver.setAllowedFlatRateCodes(Set.of("VIE_AIRPORT"));
 
         when(driverRepository.findByUserId(userId)).thenReturn(Optional.of(driver));
         when(driverLookupService.validateDriverExistsOrThrow(1L)).thenReturn(driver);
@@ -500,7 +505,7 @@ public class DriverServiceTest {
         assertEquals(10L, option.flatRateTypeId());
         assertEquals("Wien -> Airport", option.label());
         assertEquals(new BigDecimal("36.00"), option.defaultPrice());
-        assertEquals(new BigDecimal("25.00"), option.driverFlatRatePayoutPerShift());
+        assertEquals(new BigDecimal("0.1500"), option.driverSharePercentage());
     }
 
     @Test
@@ -514,7 +519,7 @@ public class DriverServiceTest {
     }
 
     @Test
-    void testCreateDriver_ThrowsBadRequest_WhenBothPercentageAndWeeklyConfigSupplied() {
+    void testCreateDriver_ThrowsBadRequest_WhenPercentageAndWeeklyConfigSupplied() {
         Driver driver = new Driver();
         when(driverMapper.toEntity(any())).thenReturn(driver);
 
@@ -533,14 +538,15 @@ public class DriverServiceTest {
 
         CreateDriverRequestDTO request = new CreateDriverRequestDTO(
                 "Max", "Mustermann", "max@example.com", "+436601234567",
-                List.of(pctDto, weeklyDto)
+                List.of(pctDto, weeklyDto), null
         );
 
-        assertThrows(BadRequestException.class, () -> driverService.createDriver(request));
+        BadRequestException exception = assertThrows(BadRequestException.class, () -> driverService.createDriver(request));
+        assertEquals("domain.driver.incompatible_remuneration_models", exception.getMessage());
     }
 
     @Test
-    void testUpdateDriver_ThrowsBadRequest_WhenBothPercentageAndWeeklyConfigSupplied() {
+    void testUpdateDriver_ThrowsBadRequest_WhenPercentageAndWeeklyConfigSupplied() {
         Long driverId = 1L;
         Driver driver = new Driver();
         driver.setId(driverId);
@@ -561,10 +567,11 @@ public class DriverServiceTest {
 
         UpdateDriverRequestDTO request = new UpdateDriverRequestDTO(
                 "Max", "Mustermann", "max@example.com", "+436601234567",
-                List.of(pctDto, weeklyDto)
+                List.of(pctDto, weeklyDto), null
         );
 
-        assertThrows(BadRequestException.class, () -> driverService.updateDriver(driverId, request));
+        BadRequestException exception = assertThrows(BadRequestException.class, () -> driverService.updateDriver(driverId, request));
+        assertEquals("domain.driver.incompatible_remuneration_models", exception.getMessage());
     }
 
     @Test
@@ -588,5 +595,123 @@ public class DriverServiceTest {
         assertEquals(2, result.size());
         assertTrue(result.stream().anyMatch(o -> o.entryCategory() == ShiftEntryCategory.REGULAR));
         assertTrue(result.stream().anyMatch(o -> o.entryCategory() == ShiftEntryCategory.WEEKLY));
+    }
+
+    private CreateDriverRequestDTO requestWith(com.markokosic.minicrm.modules.driver.dto.request.CreateRemunerationRequestDTO... configs) {
+        return new CreateDriverRequestDTO("Max", "Mustermann", "max@example.com", "+436601234567", List.of(configs), null);
+    }
+
+    @Test
+    void testCreateDriver_AllowsPercentageCombinedWithFixedPerShiftAndFlatRatePercentage() {
+        Driver driver = new Driver();
+        when(driverMapper.toEntity(any())).thenReturn(driver);
+
+        com.markokosic.minicrm.modules.driver.dto.request.CreatePercentageShareRemunerationConfigDTO pctDto =
+                new com.markokosic.minicrm.modules.driver.dto.request.CreatePercentageShareRemunerationConfigDTO(RemunerationModelType.PERCENTAGE_SHARE, null, new BigDecimal("0.4000"));
+        CreateFixedPerShiftRemunerationConfigDTO fixedDto = new CreateFixedPerShiftRemunerationConfigDTO(RemunerationModelType.FIXED_PER_SHIFT, new BigDecimal("50.00"));
+        CreateFlatRatePercentageRemunerationConfigDTO flatPctDto = new CreateFlatRatePercentageRemunerationConfigDTO(RemunerationModelType.FLAT_RATE_PERCENTAGE, new BigDecimal("0.1500"), null);
+
+        when(remunerationConfigMapper.toEntity(pctDto, driver)).thenReturn(new com.markokosic.minicrm.modules.driver.model.PercentageShareRemunerationConfig());
+        when(remunerationConfigMapper.toEntity(fixedDto, driver)).thenReturn(new FixedPerShiftRemunerationConfig());
+        when(remunerationConfigMapper.toEntity(flatPctDto, driver)).thenReturn(new FlatRatePercentageRemunerationConfig());
+        when(driverMapper.toDto(driver, remunerationConfigMapper)).thenReturn(new DriverResponseDTO(
+                1L, null, "Max", "Mustermann", "max@example.com", "+436601234567",
+                DriverStatus.ACTIVE, List.of(), List.of(), null, null));
+
+        assertDoesNotThrow(() -> driverService.createDriver(requestWith(pctDto, fixedDto, flatPctDto)));
+        assertEquals(3, driver.getRemunerationConfigs().size());
+    }
+
+    @Test
+    void testCreateDriver_RejectsWeeklyCombinedWithFixedPerShift() {
+        Driver driver = new Driver();
+        when(driverMapper.toEntity(any())).thenReturn(driver);
+
+        com.markokosic.minicrm.modules.driver.dto.request.CreateWeeklyFixedRemunerationConfigDTO weeklyDto =
+                new com.markokosic.minicrm.modules.driver.dto.request.CreateWeeklyFixedRemunerationConfigDTO(RemunerationModelType.WEEKLY_FIXED_RATE, new BigDecimal("400.00"), 7);
+        CreateFixedPerShiftRemunerationConfigDTO fixedDto = new CreateFixedPerShiftRemunerationConfigDTO(RemunerationModelType.FIXED_PER_SHIFT, new BigDecimal("50.00"));
+        when(remunerationConfigMapper.toEntity(weeklyDto, driver)).thenReturn(new com.markokosic.minicrm.modules.driver.model.WeeklyFixedRateRemunerationConfig());
+        when(remunerationConfigMapper.toEntity(fixedDto, driver)).thenReturn(new FixedPerShiftRemunerationConfig());
+
+        BadRequestException exception = assertThrows(BadRequestException.class, () -> driverService.createDriver(requestWith(weeklyDto, fixedDto)));
+        assertEquals("domain.driver.incompatible_remuneration_models", exception.getMessage());
+    }
+
+    @Test
+    void testCreateDriver_RejectsWhenNoBaseModelPresent() {
+        Driver driver = new Driver();
+        when(driverMapper.toEntity(any())).thenReturn(driver);
+
+        CreateFlatRatePercentageRemunerationConfigDTO flatPctDto = new CreateFlatRatePercentageRemunerationConfigDTO(RemunerationModelType.FLAT_RATE_PERCENTAGE, new BigDecimal("0.1500"), null);
+        when(remunerationConfigMapper.toEntity(flatPctDto, driver)).thenReturn(new FlatRatePercentageRemunerationConfig());
+
+        BadRequestException exception = assertThrows(BadRequestException.class, () -> driverService.createDriver(requestWith(flatPctDto)));
+        assertEquals("domain.driver.base_model_required", exception.getMessage());
+    }
+
+    @Test
+    void testCreateDriver_RejectsLegacyFlatRateModel() {
+        Driver driver = new Driver();
+        when(driverMapper.toEntity(any())).thenReturn(driver);
+
+        CreateFlatRateRemunerationConfigDTO legacyDto = new CreateFlatRateRemunerationConfigDTO(RemunerationModelType.FLAT_RATE, new BigDecimal("30.00"), null);
+        when(remunerationConfigMapper.toEntity(legacyDto, driver)).thenReturn(new FlatRateRemunerationConfig());
+
+        BadRequestException exception = assertThrows(BadRequestException.class, () -> driverService.createDriver(requestWith(legacyDto)));
+        assertEquals("domain.driver.remuneration_model_not_creatable", exception.getMessage());
+    }
+
+    @Test
+    void testCreateDriver_RejectsFlatRatePercentageOverrideForTypeThatIsNotAllowed() {
+        Driver driver = new Driver();
+        when(driverMapper.toEntity(any())).thenReturn(driver);
+
+        com.markokosic.minicrm.modules.flatratetype.model.FlatRateType type = new com.markokosic.minicrm.modules.flatratetype.model.FlatRateType();
+        type.setId(10L);
+        type.setFlatRateCode("VIE_GRAZ");
+        when(flatRateTypeRepository.findById(10L)).thenReturn(Optional.of(type));
+
+        CreateFixedPerShiftRemunerationConfigDTO fixedDto = new CreateFixedPerShiftRemunerationConfigDTO(RemunerationModelType.FIXED_PER_SHIFT, new BigDecimal("50.00"));
+        CreateFlatRatePercentageRemunerationConfigDTO overrideDto = new CreateFlatRatePercentageRemunerationConfigDTO(RemunerationModelType.FLAT_RATE_PERCENTAGE, new BigDecimal("0.1500"), 10L);
+        FlatRatePercentageRemunerationConfig overrideEntity = new FlatRatePercentageRemunerationConfig();
+        overrideEntity.setFlatRateType(type);
+        when(remunerationConfigMapper.toEntity(fixedDto, driver)).thenReturn(new FixedPerShiftRemunerationConfig());
+        when(remunerationConfigMapper.toFlatRatePercentageEntity(overrideDto, driver, type)).thenReturn(overrideEntity);
+
+        BadRequestException exception = assertThrows(BadRequestException.class, () -> driverService.createDriver(requestWith(fixedDto, overrideDto)));
+        assertEquals("domain.driver.flat_rate_type_not_allowed", exception.getMessage());
+    }
+
+    @Test
+    void testGetMyRevenueOptions_DoesNotOfferFlatRateTypesTheDriverIsNotAllowedToDrive() {
+        Long userId = 5L;
+        Driver driver = new Driver();
+        driver.setId(1L);
+
+        FixedPerShiftRemunerationConfig config = new FixedPerShiftRemunerationConfig();
+        config.setDriver(driver);
+        config.setCurrent(true);
+        driver.setRemunerationConfigs(List.of(config));
+        driver.setAllowedFlatRateCodes(Set.of("VIE_GRAZ"));
+
+        com.markokosic.minicrm.modules.flatratetype.model.FlatRateType allowed = new com.markokosic.minicrm.modules.flatratetype.model.FlatRateType();
+        allowed.setId(10L);
+        allowed.setName("Wien -> Graz");
+        allowed.setFlatRateCode("VIE_GRAZ");
+        com.markokosic.minicrm.modules.flatratetype.model.FlatRateType other = new com.markokosic.minicrm.modules.flatratetype.model.FlatRateType();
+        other.setId(11L);
+        other.setName("Wien -> Airport");
+        other.setFlatRateCode("VIE_AIRPORT");
+
+        when(driverRepository.findByUserId(userId)).thenReturn(Optional.of(driver));
+        when(driverLookupService.validateDriverExistsOrThrow(1L)).thenReturn(driver);
+        when(flatRateTypeRepository.findAllByCurrentIsTrueAndStatus(any())).thenReturn(List.of(allowed, other));
+
+        List<DriverRevenueOptionDTO> result = driverService.getMyRevenueOptions(userId);
+
+        assertEquals(2, result.size());
+        assertTrue(result.stream().anyMatch(o -> o.entryCategory() == ShiftEntryCategory.REGULAR));
+        assertTrue(result.stream().anyMatch(o -> o.entryCategory() == ShiftEntryCategory.FLAT_RATE && o.flatRateTypeId().equals(10L)));
+        assertFalse(result.stream().anyMatch(o -> o.flatRateTypeId() != null && o.flatRateTypeId().equals(11L)));
     }
 }

@@ -29,14 +29,7 @@ public non-sealed class PercentageRemunerationCalculator implements IRemuneratio
 	public RemunerationSplit calculateRemuneration(BigDecimal revenue, DriverRemunerationConfig config) {
 		PercentageShareRemunerationConfig pc = (PercentageShareRemunerationConfig) org.hibernate.Hibernate.unproxy(config);
 
-		BigDecimal factor = pc.getDriverRevenueSharePercentage();
-		if (factor != null && factor.compareTo(BigDecimal.ONE) > 0) {
-			factor = factor.divide(BigDecimal.valueOf(100), 4, RoundingMode.HALF_UP);
-		}
-
-		BigDecimal driverShare = revenue
-				.multiply(factor != null ? factor : BigDecimal.ZERO)
-				.setScale(2, RoundingMode.HALF_UP);
+		BigDecimal driverShare = applyShare(revenue, pc.getDriverRevenueSharePercentage());
 
 		BigDecimal finalDriverShare = pc.getMinDriverPayoutPerShift() != null
 				? driverShare.max(pc.getMinDriverPayoutPerShift())
@@ -45,5 +38,16 @@ public non-sealed class PercentageRemunerationCalculator implements IRemuneratio
 		BigDecimal companyShare = revenue.subtract(finalDriverShare);
 
 		return new RemunerationSplit(companyShare, finalDriverShare);
+	}
+
+	/** Applies a share given as 0-1 fraction (values above 1 are treated as percent) and rounds to cents. */
+	static BigDecimal applyShare(BigDecimal revenue, BigDecimal share) {
+		BigDecimal factor = share;
+		if (factor != null && factor.compareTo(BigDecimal.ONE) > 0) {
+			factor = factor.divide(BigDecimal.valueOf(100), 4, RoundingMode.HALF_UP);
+		}
+		return revenue
+				.multiply(factor != null ? factor : BigDecimal.ZERO)
+				.setScale(2, RoundingMode.HALF_UP);
 	}
 }

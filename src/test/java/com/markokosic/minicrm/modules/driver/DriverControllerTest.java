@@ -57,8 +57,8 @@ class DriverControllerTest {
     @WithMockUser(roles = "ADMIN")
     void createDriver_Success() throws Exception {
         var remConfig = new CreateFlatRateRemunerationConfigDTO(RemunerationModelType.FLAT_RATE, new BigDecimal("15.00"), null);
-        CreateDriverRequestDTO requestDTO = new CreateDriverRequestDTO("John", "Doe", "john@example.com", "+12345678", List.of(remConfig));
-        DriverResponseDTO responseDTO = new DriverResponseDTO(1L, null, "John", "Doe", "john@example.com", "+12345678", DriverStatus.ACTIVE, null, null, null);
+        CreateDriverRequestDTO requestDTO = new CreateDriverRequestDTO("John", "Doe", "john@example.com", "+12345678", List.of(remConfig), null);
+        DriverResponseDTO responseDTO = new DriverResponseDTO(1L, null, "John", "Doe", "john@example.com", "+12345678", DriverStatus.ACTIVE, null, null, null, null);
 
         when(driverService.createDriver(any())).thenReturn(responseDTO);
         when(i18n.getMessage("success.created")).thenReturn("Driver created");
@@ -74,7 +74,7 @@ class DriverControllerTest {
     @Test
     @WithMockUser(roles = "ADMIN")
     void getDriver_Success() throws Exception {
-        DriverResponseDTO responseDTO = new DriverResponseDTO(1L, 10L, "John", "Doe", "john@example.com", "+12345678", DriverStatus.ACTIVE, null, null, null);
+        DriverResponseDTO responseDTO = new DriverResponseDTO(1L, 10L, "John", "Doe", "john@example.com", "+12345678", DriverStatus.ACTIVE, null, null, null, null);
 
         when(driverService.getDriverById(1L)).thenReturn(responseDTO);
         when(i18n.getMessage("success.fetched")).thenReturn("Driver fetched");
@@ -102,7 +102,7 @@ class DriverControllerTest {
     @Test
     @WithMockUser(roles = "ADMIN")
     void getAllDrivers_Success() throws Exception {
-        DriverResponseDTO responseDTO = new DriverResponseDTO(1L, null, "John", "Doe", "john@example.com", "+12345678", DriverStatus.ACTIVE, null, null, null);
+        DriverResponseDTO responseDTO = new DriverResponseDTO(1L, null, "John", "Doe", "john@example.com", "+12345678", DriverStatus.ACTIVE, null, null, null, null);
         PageResponseDTO<DriverResponseDTO> pageResponse = new PageResponseDTO<>(List.of(responseDTO), 1, 10, 1L, 1, true, true);
 
         when(driverService.getAllDrivers(any())).thenReturn(pageResponse);
@@ -117,8 +117,8 @@ class DriverControllerTest {
     @Test
     @WithMockUser(roles = "ADMIN")
     void updateDriver_Success() throws Exception {
-        UpdateDriverRequestDTO requestDTO = new UpdateDriverRequestDTO("John", "Smith", "john@example.com", "+12345678", List.of());
-        DriverResponseDTO responseDTO = new DriverResponseDTO(1L, null, "John", "Smith", "john@example.com", "+12345678", DriverStatus.ACTIVE, null, null, null);
+        UpdateDriverRequestDTO requestDTO = new UpdateDriverRequestDTO("John", "Smith", "john@example.com", "+12345678", List.of(), null);
+        DriverResponseDTO responseDTO = new DriverResponseDTO(1L, null, "John", "Smith", "john@example.com", "+12345678", DriverStatus.ACTIVE, null, null, null, null);
 
         when(driverService.updateDriver(eq(1L), any())).thenReturn(responseDTO);
         when(i18n.getMessage("success.updated")).thenReturn("Driver updated");
@@ -207,7 +207,7 @@ class DriverControllerTest {
 
         DriverResponseDTO responseDTO = new DriverResponseDTO(
                 1L, 5L, "Max", "Mustermann", "driver@taxi.com", "+12345678",
-                DriverStatus.ACTIVE, List.of(), null, null
+                DriverStatus.ACTIVE, List.of(), List.of(), null, null
         );
 
         when(driverService.getMyDriverProfile(5L)).thenReturn(responseDTO);

@@ -1,12 +1,12 @@
 package com.markokosic.minicrm.modules.shift.service;
 
 import com.markokosic.minicrm.common.dto.response.PageResponseDTO;
+import com.markokosic.minicrm.exception.BadRequestException;
 import com.markokosic.minicrm.exception.ForbiddenException;
 import com.markokosic.minicrm.exception.ResourceNotFoundException;
 import com.markokosic.minicrm.modules.car.CarRepository;
 import com.markokosic.minicrm.modules.car.model.Car;
 import com.markokosic.minicrm.modules.driver.model.Driver;
-import com.markokosic.minicrm.modules.driver.model.DriverRemunerationConfig;
 import com.markokosic.minicrm.modules.driver.repository.DriverRepository;
 import com.markokosic.minicrm.modules.shift.ShiftMapper;
 import com.markokosic.minicrm.modules.shift.ShiftRevenueEntryMapper;
@@ -192,9 +192,8 @@ public class ShiftService {
 			flatRateType = flatRateTypeRepository.findById(flatRateTypeId)
 					.orElseThrow(() -> new ResourceNotFoundException("domain.flat_rate_type.not_found"));
 		}
-		DriverRemunerationConfig config = shift.getAppliedConfigForEntry(category, flatRateType);
-		if (config == null) {
-			throw new IllegalStateException("No valid remuneration config found for driver " + driver.getId() + " and category " + category);
+		if (category == ShiftEntryCategory.FLAT_RATE && !driver.isFlatRateTypeAllowed(flatRateType)) {
+			throw new BadRequestException("domain.shift.flat_rate_type_not_allowed");
 		}
 
 		BigDecimal effectivePricePerTrip = calculateEffectivePricePerTrip(requestedPricePerTrip, flatRateType);

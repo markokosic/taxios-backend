@@ -2,10 +2,14 @@ package com.markokosic.minicrm.modules.shift.service;
 
 import com.markokosic.minicrm.exception.BadRequestException;
 import com.markokosic.minicrm.modules.driver.model.Driver;
+import com.markokosic.minicrm.modules.driver.model.FixedPerShiftRemunerationConfig;
+import com.markokosic.minicrm.modules.driver.model.FlatRatePercentageRemunerationConfig;
 import com.markokosic.minicrm.modules.driver.model.FlatRateRemunerationConfig;
 import com.markokosic.minicrm.modules.driver.model.PercentageShareRemunerationConfig;
 import com.markokosic.minicrm.modules.driver.model.WeeklyFixedRateRemunerationConfig;
 import com.markokosic.minicrm.modules.flatratetype.model.FlatRateType;
+import com.markokosic.minicrm.modules.remuneration.FixedPerShiftRemunerationCalculator;
+import com.markokosic.minicrm.modules.remuneration.FlatRatePercentageRemunerationCalculator;
 import com.markokosic.minicrm.modules.remuneration.FlatRateRemunerationCalculator;
 import com.markokosic.minicrm.modules.remuneration.PercentageRemunerationCalculator;
 import com.markokosic.minicrm.modules.remuneration.WeeklyFixedRateRemunerationCalculator;
@@ -34,7 +38,9 @@ class ShiftSettlementCalculatorTest {
                 List.of(
                         new WeeklyFixedRateRemunerationCalculator(),
                         new PercentageRemunerationCalculator(),
-                        new FlatRateRemunerationCalculator()
+                        new FlatRateRemunerationCalculator(),
+                        new FlatRatePercentageRemunerationCalculator(),
+                        new FixedPerShiftRemunerationCalculator()
                 ),
                 Mappers.getMapper(ShiftSettlementMapper.class)
         );
@@ -300,5 +306,158 @@ class ShiftSettlementCalculatorTest {
         assertEquals(new BigDecimal("100.00"), settlement.getDriverRemuneration());
         // Company gets 38.00 - 100.00 = -62.00
         assertEquals(new BigDecimal("-62.00"), settlement.getCompanyRemuneration());
+    }
+
+    // ---- new remuneration models -------------------------------------------------------------
+
+    private FlatRateType flatRateType(long id, String code) {
+        FlatRateType type = new FlatRateType();
+        type.setId(id);
+        type.setFlatRateCode(code);
+        return type;
+    }
+
+    private ShiftRevenueEntry entry(ShiftEntryCategory category, FlatRateType type, String revenue) {
+        ShiftRevenueEntry entry = new ShiftRevenueEntry();
+        entry.setEntryCategory(category);
+        entry.setFlatRateType(type);
+        entry.setRevenue(new BigDecimal(revenue));
+        return entry;
+    }
+
+    private Shift shiftFor(Driver driver, ShiftRevenueEntry... entries) {
+        Shift shift = new Shift();
+        shift.setDriver(driver);
+        shift.setAppliedRemunerationConfigs(new ArrayList<>(driver.getActiveRemunerationConfigs()));
+        shift.setRevenues(new ArrayList<>(List.of(entries)));
+        return shift;
+    }
+
+    private PercentageShareRemunerationConfig percentage(String share) {
+        PercentageShareRemunerationConfig config = new PercentageShareRemunerationConfig();
+        config.setDriverRevenueSharePercentage(new BigDecimal(share));
+        return config;
+    }
+
+    private FixedPerShiftRemunerationConfig fixedPerShift(String payout) {
+        FixedPerShiftRemunerationConfig config = new FixedPerShiftRemunerationConfig();
+        config.setDriverPayoutPerShift(new BigDecimal(payout));
+        return config;
+    }
+
+    private FlatRatePercentageRemunerationConfig flatPercentage(String share, FlatRateType type) {
+        FlatRatePercentageRemunerationConfig config = new FlatRatePercentageRemunerationConfig();
+        config.setDriverSharePercentage(new BigDecimal(share));
+        config.setFlatRateType(type);
+        return config;
+    }
+
+    @Test
+    void calculate_FixedPerShiftDriver_GetsPayoutRegardlessOfRevenue() {
+        Driver driver = new Driver();
+        driver.initializeWithRemunerationConfigs(List.of(fixedPerShift("80.00")));
+
+        ShiftSettlement settlement = calculator.calculate(shiftFor(driver, entry(ShiftEntryCategory.REGULAR, null, "300.00")), null);
+
+        assertEquals(new BigDecimal("300.00"), settlement.getTotalRevenue());
+        assertEquals(new BigDecimal("80.00"), settlement.getDriverRemuneration());
+        assertEquals(new BigDecimal("220.00"), settlement.getCompanyRemuneration());
+    }
+
+    @Test
+    void calculate_FixedPerShiftDriver_GetsPayoutEvenWithoutRevenue() {
+        Driver driver = new Driver();
+        driver.initializeWithRemunerationConfigs(List.of(fixedPerShift("80.00")));
+
+        ShiftSettlement settlement = calculator.calculate(shiftFor(driver), null);
+
+        assertEquals(new BigDecimal("80.00"), settlement.getDriverRemuneration());
+        assertEquals(new BigDecimal("-80.00"), settlement.getCompanyRemuneration());
+    }
+
+    @Test
+    void calculate_PercentageCombinedWithFixedPerShift_AddsPayoutOnTopOfPercentage() {
+        Driver driver = new Driver();
+        driver.initializeWithRemunerationConfigs(List.of(percentage("0.4000"), fixedPerShift("50.00")));
+
+        ShiftSettlement settlement = calculator.calculate(shiftFor(driver, entry(ShiftEntryCategory.REGULAR, null, "200.00")), null);
+
+        // 40% of 200 = 80, plus 50 fixed
+        assertEquals(new BigDecimal("130.00"), settlement.getDriverRemuneration());
+        assertEquals(new BigDecimal("70.00"), settlement.getCompanyRemuneration());
+    }
+
+    @Test
+    void calculate_PercentageFixedAndFlatRatePercentage_CombinesAllThree() {
+        FlatRateType type = flatRateType(1L, "VIE_GRAZ");
+        Driver driver = new Driver();
+        driver.initializeWithRemunerationConfigs(List.of(percentage("0.4000"), fixedPerShift("50.00"), flatPercentage("0.1500", null)));
+
+        ShiftSettlement settlement = calculator.calculate(shiftFor(driver,
+                entry(ShiftEntryCategory.REGULAR, null, "200.00"),
+                entry(ShiftEntryCategory.FLAT_RATE, type, "100.00")), null);
+
+        // 80 (40% cash) + 15 (15% of 100 flat ride) + 50 fixed
+        assertEquals(new BigDecimal("300.00"), settlement.getTotalRevenue());
+        assertEquals(new BigDecimal("145.00"), settlement.getDriverRemuneration());
+        assertEquals(new BigDecimal("155.00"), settlement.getCompanyRemuneration());
+    }
+
+    @Test
+    void calculate_FlatRatePercentage_SpecificTypeOverridesGlobalShare() {
+        FlatRateType vieGraz = flatRateType(1L, "VIE_GRAZ");
+        FlatRateType airport = flatRateType(2L, "VIE_AIRPORT");
+        Driver driver = new Driver();
+        driver.initializeWithRemunerationConfigs(List.of(percentage("0.4000"), flatPercentage("0.1000", null), flatPercentage("0.2000", vieGraz)));
+
+        ShiftSettlement settlement = calculator.calculate(shiftFor(driver,
+                entry(ShiftEntryCategory.FLAT_RATE, vieGraz, "100.00"),
+                entry(ShiftEntryCategory.FLAT_RATE, airport, "100.00")), null);
+
+        // 20% of 100 for Wien-Graz, global 10% of 100 for the airport ride
+        assertEquals(new BigDecimal("30.00"), settlement.getDriverRemuneration());
+        assertEquals(new BigDecimal("170.00"), settlement.getCompanyRemuneration());
+    }
+
+    @Test
+    void calculate_WeeklyRentCombinedWithFlatRatePercentage_DriverKeepsCashAndGetsShareOfFlatRides() {
+        FlatRateType type = flatRateType(1L, "VIE_GRAZ");
+        Driver driver = new Driver();
+        WeeklyFixedRateRemunerationConfig weekly = new WeeklyFixedRateRemunerationConfig();
+        weekly.setWeeklyFixedCompanySettlement(new BigDecimal("400.00"));
+        driver.initializeWithRemunerationConfigs(List.of(weekly, flatPercentage("0.1500", null)));
+
+        ShiftSettlement settlement = calculator.calculate(shiftFor(driver,
+                entry(ShiftEntryCategory.REGULAR, null, "200.00"),
+                entry(ShiftEntryCategory.FLAT_RATE, type, "100.00")), new BigDecimal("0.00"));
+
+        // cash 200 stays with the driver, 15% of the 100 flat ride on top
+        assertEquals(new BigDecimal("215.00"), settlement.getDriverRemuneration());
+        assertEquals(new BigDecimal("85.00"), settlement.getCompanyRemuneration());
+    }
+
+    @Test
+    void calculate_FlatRideWithoutFlatRatePercentage_GoesToCompanyForPercentageDriver() {
+        FlatRateType type = flatRateType(1L, "VIE_GRAZ");
+        Driver driver = new Driver();
+        driver.initializeWithRemunerationConfigs(List.of(percentage("0.4000")));
+
+        ShiftSettlement settlement = calculator.calculate(shiftFor(driver, entry(ShiftEntryCategory.FLAT_RATE, type, "100.00")), null);
+
+        assertEquals(new BigDecimal("100.00"), settlement.getTotalRevenue());
+        assertEquals(new BigDecimal("0.00"), settlement.getDriverRemuneration());
+        assertEquals(new BigDecimal("100.00"), settlement.getCompanyRemuneration());
+    }
+
+    @Test
+    void calculate_FlatRideWithoutFlatRatePercentage_GoesToCompanyForFixedPerShiftDriver() {
+        FlatRateType type = flatRateType(1L, "VIE_GRAZ");
+        Driver driver = new Driver();
+        driver.initializeWithRemunerationConfigs(List.of(fixedPerShift("60.00")));
+
+        ShiftSettlement settlement = calculator.calculate(shiftFor(driver, entry(ShiftEntryCategory.FLAT_RATE, type, "100.00")), null);
+
+        assertEquals(new BigDecimal("60.00"), settlement.getDriverRemuneration());
+        assertEquals(new BigDecimal("40.00"), settlement.getCompanyRemuneration());
     }
 }
