@@ -250,11 +250,9 @@ public class DriverService {
 
 	private DriverResponseDTO toResponse(Driver driver) {
 		Set<String> allowedCodes = driver.getAllowedFlatRateCodes();
-		List<AllowedFlatRateTypeDTO> allowedTypes = allowedCodes.isEmpty() ? List.of() :
-				flatRateTypeRepository.findAllByCurrentIsTrue().stream()
-						.filter(t -> allowedCodes.contains(t.getFlatRateCode()))
-						.map(t -> new AllowedFlatRateTypeDTO(t.getId(), t.getFlatRateCode(), t.getName(), t.getDefaultPrice()))
-						.toList();
+		List<AllowedFlatRateTypeDTO> allowedTypes = flatRateTypeRepository.findAllByCurrentIsTrueAndFlatRateCodeIn(allowedCodes).stream()
+				.map(AllowedFlatRateTypeDTO::from)
+				.toList();
 		return driverMapper.toDto(driver, remunerationConfigMapper).withAllowedFlatRateTypes(allowedTypes);
 	}
 

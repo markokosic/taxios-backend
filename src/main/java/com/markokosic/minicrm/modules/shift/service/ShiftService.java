@@ -7,6 +7,7 @@ import com.markokosic.minicrm.exception.ResourceNotFoundException;
 import com.markokosic.minicrm.modules.car.CarRepository;
 import com.markokosic.minicrm.modules.car.model.Car;
 import com.markokosic.minicrm.modules.driver.model.Driver;
+import com.markokosic.minicrm.modules.driver.model.DriverRemunerationConfig;
 import com.markokosic.minicrm.modules.driver.repository.DriverRepository;
 import com.markokosic.minicrm.modules.shift.ShiftMapper;
 import com.markokosic.minicrm.modules.shift.ShiftRevenueEntryMapper;
@@ -32,6 +33,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -70,13 +72,18 @@ public class ShiftService {
 		Car car = carRepository.findById(request.carId())
 				.orElseThrow(() -> new ResourceNotFoundException("domain.car.not_found"));
 
+		List<DriverRemunerationConfig> activeConfigs = driver.getActiveRemunerationConfigs();
+		if (activeConfigs.isEmpty()) {
+			throw new BadRequestException("domain.shift.no_remuneration_config");
+		}
+
 		Shift shift = shiftMapper.toShiftEntity(request, driver, car, status);
-		shift.setAppliedRemunerationConfigs(new java.util.ArrayList<>(driver.getActiveRemunerationConfigs()));
+		shift.setAppliedRemunerationConfigs(new ArrayList<>(activeConfigs));
+		shift.setAllowedFlatRateTypes(new ArrayList<>(flatRateTypeRepository.findAllByCurrentIsTrueAndFlatRateCodeIn(driver.getAllowedFlatRateCodes())));
 
 		for (CreateShiftRevenueEntryRequestDTO revenueReq : request.revenues()) {
 			ShiftRevenueEntry entry = buildNewRevenueEntry(
 					shift,
-					driver,
 					revenueReq.entryCategory(),
 					revenueReq.flatRateTypeId(),
 					revenueReq.revenue(),
@@ -168,7 +175,6 @@ public class ShiftService {
 		ShiftEntryCategory category = request.entryCategory() != null ? request.entryCategory() : ShiftEntryCategory.REGULAR;
 		ShiftRevenueEntry newEntry = buildNewRevenueEntry(
 				shift,
-				shift.getDriver(),
 				category,
 				request.flatRateTypeId(),
 				request.revenue(),
@@ -180,7 +186,6 @@ public class ShiftService {
 
 	private ShiftRevenueEntry buildNewRevenueEntry(
 			Shift shift,
-			Driver driver,
 			ShiftEntryCategory category,
 			Long flatRateTypeId,
 			BigDecimal requestedRevenue,
@@ -192,8 +197,9 @@ public class ShiftService {
 			flatRateType = flatRateTypeRepository.findById(flatRateTypeId)
 					.orElseThrow(() -> new ResourceNotFoundException("domain.flat_rate_type.not_found"));
 		}
-		if (category == ShiftEntryCategory.FLAT_RATE && !driver.isFlatRateTypeAllowed(flatRateType)) {
-			throw new BadRequestException("domain.shift.flat_rate_type_not_allowed");
+		if (category == ShiftEntryCategory.FLAT_RATE) {
+			flatRateType = shift.findAllowedFlatRateType(flatRateType)
+					.orElseThrow(() -> new BadRequestException("domain.shift.flat_rate_type_not_allowed"));
 		}
 
 		BigDecimal effectivePricePerTrip = calculateEffectivePricePerTrip(requestedPricePerTrip, flatRateType);

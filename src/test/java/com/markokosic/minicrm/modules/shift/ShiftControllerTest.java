@@ -71,7 +71,7 @@ class ShiftControllerTest {
         driverUser.setRoles(com.markokosic.minicrm.modules.role.dto.Roles.DRIVER);
         com.markokosic.minicrm.modules.auth.model.UserPrincipal principal = new com.markokosic.minicrm.modules.auth.model.UserPrincipal(driverUser);
 
-        ShiftResponseDTO responseDTO = new ShiftResponseDTO(1L, null, null, new java.math.BigDecimal("100.00"), new java.math.BigDecimal("200.00"), new java.math.BigDecimal("100.00"), java.time.LocalDateTime.now(), java.time.LocalDateTime.now().plusHours(8), com.markokosic.minicrm.modules.shift.model.ShiftStatus.PENDING, null, null, java.util.List.of(), null);
+        ShiftResponseDTO responseDTO = new ShiftResponseDTO(1L, null, null, new java.math.BigDecimal("100.00"), new java.math.BigDecimal("200.00"), new java.math.BigDecimal("100.00"), java.time.LocalDateTime.now(), java.time.LocalDateTime.now().plusHours(8), com.markokosic.minicrm.modules.shift.model.ShiftStatus.PENDING, null, null, java.util.List.of(), null, null);
 
         when(shiftService.getMyShiftById(eq(5L), eq(1L))).thenReturn(responseDTO);
         when(i18n.getMessage("success.fetched")).thenReturn("Shift fetched");
@@ -99,7 +99,7 @@ class ShiftControllerTest {
                 LocalDateTime.now(), LocalDateTime.now().plusHours(8), null, List.of(revenueEntry)
         );
 
-        ShiftResponseDTO responseDTO = new ShiftResponseDTO(1L, null, null, new java.math.BigDecimal("100.00"), new java.math.BigDecimal("200.00"), new java.math.BigDecimal("100.00"), java.time.LocalDateTime.now(), java.time.LocalDateTime.now().plusHours(8), com.markokosic.minicrm.modules.shift.model.ShiftStatus.PENDING, null, null, java.util.List.of(), null);
+        ShiftResponseDTO responseDTO = new ShiftResponseDTO(1L, null, null, new java.math.BigDecimal("100.00"), new java.math.BigDecimal("200.00"), new java.math.BigDecimal("100.00"), java.time.LocalDateTime.now(), java.time.LocalDateTime.now().plusHours(8), com.markokosic.minicrm.modules.shift.model.ShiftStatus.PENDING, null, null, java.util.List.of(), null, null);
 
         when(shiftService.createMyShift(eq(5L), any())).thenReturn(responseDTO);
         when(i18n.getMessage("success.added")).thenReturn("Shift added");
@@ -154,7 +154,7 @@ class ShiftControllerTest {
     @Test
     @WithMockUser(roles = "ADMIN")
     void approveShift_Success_WhenAdminRole() throws Exception {
-        ShiftResponseDTO responseDTO = new ShiftResponseDTO(1L, null, null, new java.math.BigDecimal("100.00"), new java.math.BigDecimal("200.00"), new java.math.BigDecimal("100.00"), java.time.LocalDateTime.now(), java.time.LocalDateTime.now().plusHours(8), com.markokosic.minicrm.modules.shift.model.ShiftStatus.APPROVED, null, null, java.util.List.of(), null);
+        ShiftResponseDTO responseDTO = new ShiftResponseDTO(1L, null, null, new java.math.BigDecimal("100.00"), new java.math.BigDecimal("200.00"), new java.math.BigDecimal("100.00"), java.time.LocalDateTime.now(), java.time.LocalDateTime.now().plusHours(8), com.markokosic.minicrm.modules.shift.model.ShiftStatus.APPROVED, null, null, java.util.List.of(), null, null);
 
         when(shiftService.approveShift(1L)).thenReturn(responseDTO);
         when(i18n.getMessage("success.updated")).thenReturn("Shift updated");
@@ -189,7 +189,7 @@ class ShiftControllerTest {
                 LocalDateTime.now(), LocalDateTime.now().plusHours(8), null, List.of(updateReq)
         );
 
-        ShiftResponseDTO responseDTO = new ShiftResponseDTO(1L, null, null, new java.math.BigDecimal("100.00"), new java.math.BigDecimal("200.00"), new java.math.BigDecimal("100.00"), java.time.LocalDateTime.now(), java.time.LocalDateTime.now().plusHours(8), com.markokosic.minicrm.modules.shift.model.ShiftStatus.PENDING, null, null, java.util.List.of(), null);
+        ShiftResponseDTO responseDTO = new ShiftResponseDTO(1L, null, null, new java.math.BigDecimal("100.00"), new java.math.BigDecimal("200.00"), new java.math.BigDecimal("100.00"), java.time.LocalDateTime.now(), java.time.LocalDateTime.now().plusHours(8), com.markokosic.minicrm.modules.shift.model.ShiftStatus.PENDING, null, null, java.util.List.of(), null, null);
 
         when(shiftService.updateMyShift(eq(5L), eq(1L), any())).thenReturn(responseDTO);
         when(i18n.getMessage("success.updated")).thenReturn("Shift updated");
@@ -214,7 +214,7 @@ class ShiftControllerTest {
                 LocalDateTime.now(), LocalDateTime.now().plusHours(8), null, List.of(updateReq)
         );
 
-        ShiftResponseDTO responseDTO = new ShiftResponseDTO(1L, null, null, new java.math.BigDecimal("100.00"), new java.math.BigDecimal("200.00"), new java.math.BigDecimal("100.00"), java.time.LocalDateTime.now(), java.time.LocalDateTime.now().plusHours(8), com.markokosic.minicrm.modules.shift.model.ShiftStatus.PENDING, null, null, java.util.List.of(), null);
+        ShiftResponseDTO responseDTO = new ShiftResponseDTO(1L, null, null, new java.math.BigDecimal("100.00"), new java.math.BigDecimal("200.00"), new java.math.BigDecimal("100.00"), java.time.LocalDateTime.now(), java.time.LocalDateTime.now().plusHours(8), com.markokosic.minicrm.modules.shift.model.ShiftStatus.PENDING, null, null, java.util.List.of(), null, null);
 
         when(shiftService.updateShift(eq(1L), any())).thenReturn(responseDTO);
         when(i18n.getMessage("success.updated")).thenReturn("Shift updated");

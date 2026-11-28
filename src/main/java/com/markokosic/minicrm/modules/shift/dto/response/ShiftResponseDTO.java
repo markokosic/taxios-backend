@@ -8,6 +8,7 @@ import com.markokosic.minicrm.modules.shift.model.ShiftStatus;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import com.markokosic.minicrm.modules.driver.dto.response.AllowedFlatRateTypeDTO;
 import com.markokosic.minicrm.modules.driver.dto.response.RemunerationConfigResponseDTO;
 
 public record ShiftResponseDTO(
@@ -25,5 +26,6 @@ public record ShiftResponseDTO(
 		BigDecimal weeklyDriverRent,
 		ShiftSettlementResponseDTO settlement,
 		List<ShiftRevenueEntryResponseDTO> revenues,
-		List<RemunerationConfigResponseDTO> appliedRemunerationConfigs
+		List<RemunerationConfigResponseDTO> appliedRemunerationConfigs,
+		List<AllowedFlatRateTypeDTO> allowedFlatRateTypes
 ) {}

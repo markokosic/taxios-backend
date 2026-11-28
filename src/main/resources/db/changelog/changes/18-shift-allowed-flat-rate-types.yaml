@@ -1,0 +1,67 @@
+databaseChangeLog:
+  - changeSet:
+      id: 18-create-shift-allowed-flat-rate-types
+      author: mkosic
+      changes:
+        - createTable:
+            tableName: shift_allowed_flat_rate_types
+            columns:
+              - column:
+                  name: shift_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    primaryKey: true
+                    primaryKeyName: pk_shift_allowed_flat_rate_types
+              - column:
+                  name: flat_rate_type_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    primaryKey: true
+                    primaryKeyName: pk_shift_allowed_flat_rate_types
+        - addForeignKeyConstraint:
+            baseTableName: shift_allowed_flat_rate_types
+            baseColumnNames: shift_id
+            referencedTableName: shifts
+            referencedColumnNames: id
+            constraintName: fk_safrt_shift
+            onDelete: CASCADE
+        - addForeignKeyConstraint:
+            baseTableName: shift_allowed_flat_rate_types
+            baseColumnNames: flat_rate_type_id
+            referencedTableName: flat_rate_types
+            referencedColumnNames: id
+            constraintName: fk_safrt_flat_rate_type
+            onDelete: RESTRICT
+
+  - changeSet:
+      id: 18-backfill-shift-allowed-flat-rate-types
+      author: mkosic
+      changes:
+        - sql:
+            comment: "Existing shifts: the flat rate type versions they already use, one version per code"
+            sql: |
+              INSERT INTO shift_allowed_flat_rate_types (shift_id, flat_rate_type_id)
+              SELECT DISTINCT ON (e.shift_id, frt.flat_rate_code) e.shift_id, frt.id
+              FROM shift_revenue_entries e
+              JOIN flat_rate_types frt ON frt.id = e.flat_rate_type_id
+              WHERE e.entry_category = 'FLAT_RATE'
+              ORDER BY e.shift_id, frt.flat_rate_code, e.id DESC;
+        - sql:
+            comment: "Existing shifts: no history of allowed flat rates exists, so the driver's current list fills the remaining codes"
+            sql: |
+              INSERT INTO shift_allowed_flat_rate_types (shift_id, flat_rate_type_id)
+              SELECT s.id, frt.id
+              FROM shifts s
+              JOIN driver_allowed_flat_rate_types d ON d.driver_id = s.driver_id
+              JOIN flat_rate_types frt
+                ON frt.flat_rate_code = d.flat_rate_code
+               AND frt.tenant_id = s.tenant_id
+               AND frt.is_current = TRUE
+              WHERE NOT EXISTS (
+                  SELECT 1
+                  FROM shift_allowed_flat_rate_types x
+                  JOIN flat_rate_types fx ON fx.id = x.flat_rate_type_id
+                  WHERE x.shift_id = s.id AND fx.flat_rate_code = frt.flat_rate_code
+              );

@@ -3,6 +3,7 @@ package com.markokosic.minicrm.modules.shift.model;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.markokosic.minicrm.modules.car.model.Car;
 import com.markokosic.minicrm.modules.driver.model.Driver;
+import com.markokosic.minicrm.modules.flatratetype.model.FlatRateType;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -14,6 +15,8 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
 
 @Entity
 @Getter
@@ -73,6 +76,23 @@ public class Shift {
 			inverseJoinColumns = @JoinColumn(name = "config_id")
 	)
 	private List<com.markokosic.minicrm.modules.driver.model.DriverRemunerationConfig> appliedRemunerationConfigs = new ArrayList<>();
+
+	@ManyToMany(fetch = FetchType.LAZY)
+	@JoinTable(
+			name = "shift_allowed_flat_rate_types",
+			joinColumns = @JoinColumn(name = "shift_id"),
+			inverseJoinColumns = @JoinColumn(name = "flat_rate_type_id")
+	)
+	private List<FlatRateType> allowedFlatRateTypes = new ArrayList<>();
+
+	public Optional<FlatRateType> findAllowedFlatRateType(FlatRateType requested) {
+		if (requested == null || requested.getFlatRateCode() == null) {
+			return Optional.empty();
+		}
+		return allowedFlatRateTypes.stream()
+				.filter(type -> Objects.equals(type.getFlatRateCode(), requested.getFlatRateCode()))
+				.findFirst();
+	}
 
 	/** Empty if no applied config claims the entry, which means the revenue stays with the company. */
 	public java.util.Optional<com.markokosic.minicrm.modules.driver.model.DriverRemunerationConfig> getAppliedConfigForEntry(ShiftEntryCategory category, com.markokosic.minicrm.modules.flatratetype.model.FlatRateType flatRateType) {
