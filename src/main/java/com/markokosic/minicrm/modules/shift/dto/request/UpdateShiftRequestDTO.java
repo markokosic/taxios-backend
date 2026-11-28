@@ -1,7 +1,6 @@
 package com.markokosic.minicrm.modules.shift.dto.request;
 
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 
 import java.math.BigDecimal;
@@ -26,7 +25,7 @@ public record UpdateShiftRequestDTO(
 		@jakarta.validation.constraints.PositiveOrZero
 		BigDecimal weeklyDriverRent,
 
-		@NotEmpty
+		@NotNull
 		@Valid
 		List<UpdateShiftRevenueEntryRequestDTO> revenues
 ) {}

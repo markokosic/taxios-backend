@@ -4,6 +4,7 @@ import com.markokosic.minicrm.exception.BadRequestException;
 import com.markokosic.minicrm.modules.driver.model.Driver;
 import com.markokosic.minicrm.modules.driver.model.DriverRemunerationConfig;
 import com.markokosic.minicrm.modules.remuneration.IRemunerationCalculator;
+import com.markokosic.minicrm.modules.remuneration.RemunerationModelRules;
 import com.markokosic.minicrm.modules.remuneration.RemunerationModelType;
 import com.markokosic.minicrm.modules.remuneration.RemunerationSplit;
 import com.markokosic.minicrm.modules.shift.ShiftSettlementMapper;
@@ -45,6 +46,13 @@ public class ShiftSettlementCalculator {
 		Map<Optional<DriverRemunerationConfig>, List<ShiftRevenueEntry>> entriesByConfig = entries.stream()
 				.filter(e -> e.getRevenue() != null)
 				.collect(groupingBy(e -> shift.getAppliedConfigForEntry(e.getEntryCategory(), e.getFlatRateType())));
+
+		for (DriverRemunerationConfig config : shift.getAppliedRemunerationConfigs()) {
+			DriverRemunerationConfig unproxied = (DriverRemunerationConfig) org.hibernate.Hibernate.unproxy(config);
+			if (RemunerationModelRules.isBase(unproxied.getType())) {
+				entriesByConfig.putIfAbsent(Optional.of(unproxied), List.of());
+			}
+		}
 
 		for (var entry : entriesByConfig.entrySet()) {
 			BigDecimal sumRevenue = entry.getValue().stream()

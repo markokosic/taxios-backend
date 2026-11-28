@@ -460,4 +460,46 @@ class ShiftSettlementCalculatorTest {
         assertEquals(new BigDecimal("60.00"), settlement.getDriverRemuneration());
         assertEquals(new BigDecimal("40.00"), settlement.getCompanyRemuneration());
     }
+
+    private PercentageShareRemunerationConfig percentageWithMinPayout(String share, String minPayout) {
+        PercentageShareRemunerationConfig config = percentage(share);
+        config.setMinDriverPayoutPerShift(new BigDecimal(minPayout));
+        return config;
+    }
+
+    @Test
+    void calculate_PercentageDriver_GetsMinPayoutWithoutAnyRevenue() {
+        Driver driver = new Driver();
+        driver.initializeWithRemunerationConfigs(List.of(percentageWithMinPayout("0.4000", "50.00")));
+
+        ShiftSettlement settlement = calculator.calculate(shiftFor(driver), null);
+
+        assertEquals(0, settlement.getTotalRevenue().compareTo(BigDecimal.ZERO));
+        assertEquals(new BigDecimal("50.00"), settlement.getDriverRemuneration());
+        assertEquals(new BigDecimal("-50.00"), settlement.getCompanyRemuneration());
+    }
+
+    @Test
+    void calculate_PercentageDriver_GetsMinPayoutWithOnlyFlatRides() {
+        FlatRateType type = flatRateType(1L, "VIE_GRAZ");
+        Driver driver = new Driver();
+        driver.initializeWithRemunerationConfigs(List.of(percentageWithMinPayout("0.4000", "50.00")));
+
+        ShiftSettlement settlement = calculator.calculate(shiftFor(driver, entry(ShiftEntryCategory.FLAT_RATE, type, "100.00")), null);
+
+        assertEquals(new BigDecimal("100.00"), settlement.getTotalRevenue());
+        assertEquals(new BigDecimal("50.00"), settlement.getDriverRemuneration());
+        assertEquals(new BigDecimal("50.00"), settlement.getCompanyRemuneration());
+    }
+
+    @Test
+    void calculate_PercentageDriverWithoutMinPayout_GetsNothingWithoutRevenue() {
+        Driver driver = new Driver();
+        driver.initializeWithRemunerationConfigs(List.of(percentage("0.4000")));
+
+        ShiftSettlement settlement = calculator.calculate(shiftFor(driver), null);
+
+        assertEquals(new BigDecimal("0.00"), settlement.getDriverRemuneration());
+        assertEquals(new BigDecimal("0.00"), settlement.getCompanyRemuneration());
+    }
 }
