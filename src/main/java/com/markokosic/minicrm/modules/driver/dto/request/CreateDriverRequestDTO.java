@@ -33,5 +33,8 @@ public record CreateDriverRequestDTO(
 		@NotEmpty(message = "{driver.remunerationModel.notEmpty}")
 		@Valid
 		@Schema(description = "The internal remuneration models assigned to the driver", requiredMode = Schema.RequiredMode.REQUIRED)
-		List<CreateRemunerationRequestDTO> remunerationConfigs
+		List<CreateRemunerationRequestDTO> remunerationConfigs,
+
+		@Schema(description = "Flat rate types (IDs) the driver is allowed to enter as revenue", nullable = true)
+		List<Long> allowedFlatRateTypeIds
 ) {}

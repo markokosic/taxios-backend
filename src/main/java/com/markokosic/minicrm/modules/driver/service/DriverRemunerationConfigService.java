@@ -2,6 +2,7 @@ package com.markokosic.minicrm.modules.driver.service;
 
 import com.markokosic.minicrm.exception.ResourceNotFoundException;
 import com.markokosic.minicrm.modules.driver.RemunerationConfigMapper;
+import com.markokosic.minicrm.modules.driver.dto.request.CreateFlatRatePercentageRemunerationConfigDTO;
 import com.markokosic.minicrm.modules.driver.dto.request.CreateFlatRateRemunerationConfigDTO;
 import com.markokosic.minicrm.modules.driver.dto.request.CreateRemunerationRequestDTO;
 import com.markokosic.minicrm.modules.driver.model.Driver;
@@ -33,6 +34,10 @@ public class DriverRemunerationConfigService {
 			FlatRateType flatRateType = flatRateTypeRepository.findById(flatDto.flatRateTypeId())
 					.orElseThrow(() -> new ResourceNotFoundException("domain.flat_rate_type.not_found"));
 			newConfig = configMapper.toFlatRateEntity(flatDto, driver, flatRateType);
+		} else if (dto instanceof CreateFlatRatePercentageRemunerationConfigDTO percentageDto && percentageDto.flatRateTypeId() != null) {
+			FlatRateType flatRateType = flatRateTypeRepository.findById(percentageDto.flatRateTypeId())
+					.orElseThrow(() -> new ResourceNotFoundException("domain.flat_rate_type.not_found"));
+			newConfig = configMapper.toFlatRatePercentageEntity(percentageDto, driver, flatRateType);
 		} else {
 			newConfig = configMapper.toEntity(dto, driver);
 		}

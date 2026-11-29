@@ -1,10 +1,10 @@
 package com.markokosic.minicrm.modules.auth.service;
 
+import com.markokosic.minicrm.modules.role.RolePermissions;
 import com.markokosic.minicrm.modules.user.User;
 import com.markokosic.minicrm.modules.auth.model.UserPrincipal;
 import com.markokosic.minicrm.modules.user.UserRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -16,8 +16,8 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class UserDetailsServiceImpl implements UserDetailsService {
 
-    @Autowired
     private final UserRepository userRepository;
+    private final RolePermissions rolePermissions;
 
     @Override
     public UserDetails loadUserByUsername(String mail) throws UsernameNotFoundException {
@@ -30,6 +30,6 @@ public class UserDetailsServiceImpl implements UserDetailsService {
 
         User user = optionalUser.get();
 
-        return new UserPrincipal(user);
+        return new UserPrincipal(user, rolePermissions.of(user));
     }
 }

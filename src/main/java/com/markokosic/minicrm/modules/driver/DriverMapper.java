@@ -11,6 +11,7 @@ public interface DriverMapper {
 
 	@Mapping(target = "userId", source = "user.id")
 	@Mapping(target = "currentRemunerationConfigs", source = "driver", qualifiedByName = "mapCurrentConfigs")
+	@Mapping(target = "allowedFlatRateTypes", ignore = true)
 	DriverResponseDTO toDto(Driver driver, @Context RemunerationConfigMapper remunerationConfigMapper);
 
 	@Named("mapCurrentConfigs")
@@ -27,10 +28,12 @@ public interface DriverMapper {
 	@Mapping(target = "updatedAt", ignore = true)
 	@Mapping(target = "status", ignore = true)
 	@Mapping(target = "remunerationConfigs", ignore = true)
+	@Mapping(target = "allowedFlatRateCodes", ignore = true)
 	Driver toEntity(CreateDriverRequestDTO dto);
 
 	@BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
 	@Mapping(target ="remunerationConfigs", ignore = true)
+	@Mapping(target = "allowedFlatRateCodes", ignore = true)
 	void updateEntityFromDto(UpdateDriverRequestDTO dto, @MappingTarget Driver driver);
 
 }

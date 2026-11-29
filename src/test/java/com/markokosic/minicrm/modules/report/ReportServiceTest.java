@@ -80,7 +80,7 @@ class ReportServiceTest {
 
     @Test
     void generateDashboardReport_WithMonth_Success() {
-        when(shiftSettlementRepository.findSettlementsForReport(any(), any(), isNull()))
+        when(shiftSettlementRepository.findSettlementsForReport(any(), any(), isNull(), isNull(), isNull(), isNull(), isNull()))
                 .thenReturn(List.of(settlement1, settlement2));
 
         DashboardReportDTO report = reportService.generateDashboardReport(2025, 5);
@@ -96,7 +96,7 @@ class ReportServiceTest {
 
     @Test
     void generateDashboardReport_WithoutMonth() {
-        when(shiftSettlementRepository.findSettlementsForReport(any(), any(), isNull()))
+        when(shiftSettlementRepository.findSettlementsForReport(any(), any(), isNull(), isNull(), isNull(), isNull(), isNull()))
                 .thenReturn(List.of(settlement1));
 
         DashboardReportDTO report = reportService.generateDashboardReport(2025, null);
@@ -112,10 +112,10 @@ class ReportServiceTest {
     void generateRevenueReport_GroupByNone() {
         LocalDate dateFrom = LocalDate.of(2025, 5, 1);
         LocalDate dateTo = LocalDate.of(2025, 5, 31);
-        when(shiftSettlementRepository.findSettlementsForReport(any(), any(), eq(1L)))
+        when(shiftSettlementRepository.findSettlementsForReport(any(), any(), eq(1L), isNull(), isNull(), isNull(), isNull()))
                 .thenReturn(List.of(settlement1, settlement2));
 
-        RevenueReportResponseDTO response = reportService.generateRevenueReport(dateFrom, dateTo, 1L, GroupBy.NONE);
+        RevenueReportResponseDTO response = reportService.generateRevenueReport(filter(dateFrom, dateTo, 1L), GroupBy.NONE);
 
         assertNotNull(response);
         assertEquals(2, response.rows().size());
@@ -129,10 +129,10 @@ class ReportServiceTest {
     void generateRevenueReport_GroupByDay() {
         LocalDate dateFrom = LocalDate.of(2025, 5, 1);
         LocalDate dateTo = LocalDate.of(2025, 5, 31);
-        when(shiftSettlementRepository.findSettlementsForReport(any(), any(), isNull()))
+        when(shiftSettlementRepository.findSettlementsForReport(any(), any(), isNull(), isNull(), isNull(), isNull(), isNull()))
                 .thenReturn(List.of(settlement1, settlement2));
 
-        RevenueReportResponseDTO response = reportService.generateRevenueReport(dateFrom, dateTo, null, GroupBy.DAY);
+        RevenueReportResponseDTO response = reportService.generateRevenueReport(filter(dateFrom, dateTo, null), GroupBy.DAY);
 
         assertNotNull(response);
         assertEquals(2, response.rows().size());
@@ -143,10 +143,10 @@ class ReportServiceTest {
     void generateRevenueReport_GroupByMonth() {
         LocalDate dateFrom = LocalDate.of(2025, 1, 1);
         LocalDate dateTo = LocalDate.of(2025, 12, 31);
-        when(shiftSettlementRepository.findSettlementsForReport(any(), any(), isNull()))
+        when(shiftSettlementRepository.findSettlementsForReport(any(), any(), isNull(), isNull(), isNull(), isNull(), isNull()))
                 .thenReturn(List.of(settlement1, settlement2));
 
-        RevenueReportResponseDTO response = reportService.generateRevenueReport(dateFrom, dateTo, null, GroupBy.MONTH);
+        RevenueReportResponseDTO response = reportService.generateRevenueReport(filter(dateFrom, dateTo, null), GroupBy.MONTH);
 
         assertNotNull(response);
         assertEquals(1, response.rows().size());
@@ -157,10 +157,10 @@ class ReportServiceTest {
     void generateRevenueReport_GroupByYear() {
         LocalDate dateFrom = LocalDate.of(2025, 1, 1);
         LocalDate dateTo = LocalDate.of(2025, 12, 31);
-        when(shiftSettlementRepository.findSettlementsForReport(any(), any(), isNull()))
+        when(shiftSettlementRepository.findSettlementsForReport(any(), any(), isNull(), isNull(), isNull(), isNull(), isNull()))
                 .thenReturn(List.of(settlement1, settlement2));
 
-        RevenueReportResponseDTO response = reportService.generateRevenueReport(dateFrom, dateTo, null, GroupBy.YEAR);
+        RevenueReportResponseDTO response = reportService.generateRevenueReport(filter(dateFrom, dateTo, null), GroupBy.YEAR);
 
         assertNotNull(response);
         assertEquals(1, response.rows().size());
@@ -171,10 +171,10 @@ class ReportServiceTest {
     void generateRevenueReport_GroupByDriver() {
         LocalDate dateFrom = LocalDate.of(2025, 1, 1);
         LocalDate dateTo = LocalDate.of(2025, 12, 31);
-        when(shiftSettlementRepository.findSettlementsForReport(any(), any(), isNull()))
+        when(shiftSettlementRepository.findSettlementsForReport(any(), any(), isNull(), isNull(), isNull(), isNull(), isNull()))
                 .thenReturn(List.of(settlement1, settlement2));
 
-        RevenueReportResponseDTO response = reportService.generateRevenueReport(dateFrom, dateTo, null, GroupBy.DRIVER);
+        RevenueReportResponseDTO response = reportService.generateRevenueReport(filter(dateFrom, dateTo, null), GroupBy.DRIVER);
 
         assertNotNull(response);
         assertEquals(1, response.rows().size());
@@ -185,13 +185,17 @@ class ReportServiceTest {
     void generateRevenueReport_GroupByCar() {
         LocalDate dateFrom = LocalDate.of(2025, 1, 1);
         LocalDate dateTo = LocalDate.of(2025, 12, 31);
-        when(shiftSettlementRepository.findSettlementsForReport(any(), any(), isNull()))
+        when(shiftSettlementRepository.findSettlementsForReport(any(), any(), isNull(), isNull(), isNull(), isNull(), isNull()))
                 .thenReturn(List.of(settlement1, settlement2));
 
-        RevenueReportResponseDTO response = reportService.generateRevenueReport(dateFrom, dateTo, null, GroupBy.CAR);
+        RevenueReportResponseDTO response = reportService.generateRevenueReport(filter(dateFrom, dateTo, null), GroupBy.CAR);
 
         assertNotNull(response);
         assertEquals(1, response.rows().size());
         assertEquals(GroupBy.CAR, response.groupBy());
+    }
+
+    private static RevenueReportFilter filter(LocalDate dateFrom, LocalDate dateTo, Long driverId) {
+        return new RevenueReportFilter(dateFrom, dateTo, driverId, null, null, null, null);
     }
 }

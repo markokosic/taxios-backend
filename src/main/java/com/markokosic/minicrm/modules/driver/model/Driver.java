@@ -1,6 +1,7 @@
 package com.markokosic.minicrm.modules.driver.model;
 
 import com.markokosic.minicrm.modules.driver.dto.request.CreateRemunerationRequestDTO;
+import com.markokosic.minicrm.modules.remuneration.RemunerationConfigResolver;
 import com.markokosic.minicrm.modules.remuneration.RemunerationModelType;
 import com.markokosic.minicrm.modules.flatratetype.model.FlatRateType;
 import com.markokosic.minicrm.modules.shift.model.ShiftEntryCategory;
@@ -59,9 +60,19 @@ public class Driver {
 	)
 	private List<DriverRemunerationConfig> remunerationConfigs = new ArrayList<>();
 
+	/** Stable flat rate codes this driver may enter as revenue, independent of the remuneration models. */
+	@ElementCollection(fetch = FetchType.LAZY)
+	@CollectionTable(name = "driver_allowed_flat_rate_types", joinColumns = @JoinColumn(name = "driver_id"))
+	@Column(name = "flat_rate_code", nullable = false)
+	@BatchSize(size = 25)
+	private Set<String> allowedFlatRateCodes = new HashSet<>();
+
 	private String getConfigKey(DriverRemunerationConfig config) {
 		if (config instanceof FlatRateRemunerationConfig flatConfig) {
 			return config.getType() + "_" + (flatConfig.getFlatRateType() != null ? flatConfig.getFlatRateType().getFlatRateCode() : "ALL");
+		}
+		if (config instanceof FlatRatePercentageRemunerationConfig flatPercentageConfig) {
+			return config.getType() + "_" + (flatPercentageConfig.getFlatRateType() != null ? flatPercentageConfig.getFlatRateType().getFlatRateCode() : "ALL");
 		}
 		return config.getType().name();
 	}
@@ -154,49 +165,13 @@ public class Driver {
 				.findFirst();
 	}
 
-	public DriverRemunerationConfig getRemunerationConfigForEntry(ShiftEntryCategory category, FlatRateType flatRateType) {
-		if (category == ShiftEntryCategory.FLAT_RATE && flatRateType != null) {
-			Optional<FlatRateRemunerationConfig> specificConfig = findFlatRateConfig(flatRateType);
-			if (specificConfig.isPresent()) {
-				return specificConfig.get();
-			}
-		}
+	public Optional<DriverRemunerationConfig> getRemunerationConfigForEntry(ShiftEntryCategory category, FlatRateType flatRateType) {
+		return RemunerationConfigResolver.resolve(getActiveRemunerationConfigs(), category, flatRateType);
+	}
 
-		if (category == ShiftEntryCategory.REGULAR) {
-			Optional<DriverRemunerationConfig> percentageConfig = this.remunerationConfigs.stream()
-					.map(org.hibernate.Hibernate::unproxy)
-					.map(DriverRemunerationConfig.class::cast)
-					.filter(c -> c.isCurrent() && c.getType() == RemunerationModelType.PERCENTAGE_SHARE)
-					.findFirst();
-			if (percentageConfig.isPresent()) {
-				return percentageConfig.get();
-			}
-			Optional<DriverRemunerationConfig> weeklyConfig = this.remunerationConfigs.stream()
-					.map(org.hibernate.Hibernate::unproxy)
-					.map(DriverRemunerationConfig.class::cast)
-					.filter(c -> c.isCurrent() && c.getType() == RemunerationModelType.WEEKLY_FIXED_RATE)
-					.findFirst();
-			if (weeklyConfig.isPresent()) {
-				return weeklyConfig.get();
-			}
-		}
-
-		RemunerationModelType targetType = switch (category) {
-			case REGULAR -> RemunerationModelType.PERCENTAGE_SHARE;
-			case FLAT_RATE -> RemunerationModelType.FLAT_RATE;
-			case WEEKLY -> RemunerationModelType.WEEKLY_FIXED_RATE;
-		};
-
-		return this.remunerationConfigs.stream()
-				.map(org.hibernate.Hibernate::unproxy)
-				.map(DriverRemunerationConfig.class::cast)
-				.filter(c -> {
-					if (!c.isCurrent() || c.getType() != targetType) return false;
-					if (c instanceof FlatRateRemunerationConfig fc) return fc.getFlatRateType() == null;
-					return true;
-				})
-				.findFirst()
-				.orElseThrow(() -> new IllegalStateException("No active remuneration config found for entry category: " + category));
+	public boolean isFlatRateTypeAllowed(FlatRateType flatRateType) {
+		return flatRateType != null && flatRateType.getFlatRateCode() != null
+				&& this.allowedFlatRateCodes.contains(flatRateType.getFlatRateCode());
 	}
 
 	//TODO remove

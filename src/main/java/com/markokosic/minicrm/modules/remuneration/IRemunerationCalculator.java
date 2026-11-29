@@ -5,7 +5,7 @@ import com.markokosic.minicrm.modules.shift.model.Shift;
 
 import java.math.BigDecimal;
 
-public sealed interface IRemunerationCalculator permits WeeklyFixedRateRemunerationCalculator, PercentageRemunerationCalculator, FlatRateRemunerationCalculator {
+public sealed interface IRemunerationCalculator permits WeeklyFixedRateRemunerationCalculator, PercentageRemunerationCalculator, FlatRateRemunerationCalculator, FlatRatePercentageRemunerationCalculator, FixedPerShiftRemunerationCalculator {
 
 	RemunerationModelType getSupportedModelType();
 

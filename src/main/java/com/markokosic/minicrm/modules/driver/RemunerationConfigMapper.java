@@ -4,6 +4,12 @@ import com.markokosic.minicrm.modules.driver.dto.request.CreatePercentageShareRe
 import com.markokosic.minicrm.modules.driver.dto.request.CreateRemunerationRequestDTO;
 import com.markokosic.minicrm.modules.driver.dto.request.CreateWeeklyFixedRemunerationConfigDTO;
 import com.markokosic.minicrm.modules.driver.dto.request.CreateFlatRateRemunerationConfigDTO;
+import com.markokosic.minicrm.modules.driver.dto.request.CreateFlatRatePercentageRemunerationConfigDTO;
+import com.markokosic.minicrm.modules.driver.dto.request.CreateFixedPerShiftRemunerationConfigDTO;
+import com.markokosic.minicrm.modules.driver.dto.response.FlatRatePercentageRemunerationResponseDTO;
+import com.markokosic.minicrm.modules.driver.dto.response.FixedPerShiftRemunerationResponseDTO;
+import com.markokosic.minicrm.modules.driver.model.FlatRatePercentageRemunerationConfig;
+import com.markokosic.minicrm.modules.driver.model.FixedPerShiftRemunerationConfig;
 import com.markokosic.minicrm.modules.driver.dto.response.PercentageShareRemunerationResponseDTO;
 import com.markokosic.minicrm.modules.driver.dto.response.RemunerationConfigResponseDTO;
 import com.markokosic.minicrm.modules.driver.dto.response.WeeklyFixedRateRemunerationResponseDTO;
@@ -31,6 +37,10 @@ public interface RemunerationConfigMapper {
 			return toWeeklyFixedEntity(weeklyDto, driver);
 		} else if (dto instanceof CreateFlatRateRemunerationConfigDTO flatDto) {
 			return toFlatRateEntity(flatDto, driver, null);
+		} else if (dto instanceof CreateFlatRatePercentageRemunerationConfigDTO flatPercentageDto) {
+			return toFlatRatePercentageEntity(flatPercentageDto, driver, null);
+		} else if (dto instanceof CreateFixedPerShiftRemunerationConfigDTO fixedDto) {
+			return toFixedPerShiftEntity(fixedDto, driver);
 		}
 		throw new IllegalArgumentException("Unknown DTO type: " + dto.getClass());
 	}
@@ -44,6 +54,10 @@ public interface RemunerationConfigMapper {
 			return toWeeklyFixedResponseDto(weekly);
 		} else if (entity instanceof FlatRateRemunerationConfig flat) {
 			return toFlatRateResponseDto(flat);
+		} else if (entity instanceof FlatRatePercentageRemunerationConfig flatPercentage) {
+			return toFlatRatePercentageResponseDto(flatPercentage);
+		} else if (entity instanceof FixedPerShiftRemunerationConfig fixed) {
+			return toFixedPerShiftResponseDto(fixed);
 		}
 		return null;
 	}
@@ -96,4 +110,37 @@ public interface RemunerationConfigMapper {
 	@Mapping(source = "flatRateType.flatRateCode", target = "flatRateCode")
 	@Mapping(source = "flatRateType.defaultPrice", target = "defaultPrice")
 	FlatRateRemunerationResponseDTO toFlatRateResponseDto(FlatRateRemunerationConfig entity);
+
+	@Mapping(target = "id", ignore = true)
+	@Mapping(target = "tenantId", ignore = true)
+	@Mapping(target = "current", ignore = true)
+	@Mapping(target = "validFrom", ignore = true)
+	@Mapping(target = "validUntil", ignore = true)
+	@Mapping(target = "driverSharePercentage", source = "dto.driverSharePercentage")
+	@Mapping(target = "flatRateType", source = "flatRateType")
+	FlatRatePercentageRemunerationConfig toFlatRatePercentageEntity(
+			CreateFlatRatePercentageRemunerationConfigDTO dto,
+			@Context Driver driver,
+			FlatRateType flatRateType
+	);
+
+	@Mapping(target = "id", ignore = true)
+	@Mapping(target = "tenantId", ignore = true)
+	@Mapping(target = "current", ignore = true)
+	@Mapping(target = "validFrom", ignore = true)
+	@Mapping(target = "validUntil", ignore = true)
+	FixedPerShiftRemunerationConfig toFixedPerShiftEntity(
+			CreateFixedPerShiftRemunerationConfigDTO dto,
+			@Context Driver driver
+	);
+
+	@Mapping(target = "remunerationModelType", source = "type")
+	@Mapping(source = "flatRateType.id", target = "flatRateTypeId")
+	@Mapping(source = "flatRateType.name", target = "flatRateTypeName")
+	@Mapping(source = "flatRateType.flatRateCode", target = "flatRateCode")
+	@Mapping(source = "flatRateType.defaultPrice", target = "defaultPrice")
+	FlatRatePercentageRemunerationResponseDTO toFlatRatePercentageResponseDto(FlatRatePercentageRemunerationConfig entity);
+
+	@Mapping(target = "remunerationModelType", source = "type")
+	FixedPerShiftRemunerationResponseDTO toFixedPerShiftResponseDto(FixedPerShiftRemunerationConfig entity);
 }

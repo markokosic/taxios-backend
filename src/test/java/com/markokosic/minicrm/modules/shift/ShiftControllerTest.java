@@ -50,8 +50,8 @@ class ShiftControllerTest {
         com.markokosic.minicrm.modules.user.User driverUser = new com.markokosic.minicrm.modules.user.User();
         driverUser.setId(5L);
         driverUser.setEmail("driver@taxi.com");
-        driverUser.setRoles(com.markokosic.minicrm.modules.role.dto.Roles.DRIVER);
-        com.markokosic.minicrm.modules.auth.model.UserPrincipal principal = new com.markokosic.minicrm.modules.auth.model.UserPrincipal(driverUser);
+        driverUser.setRoles(com.markokosic.minicrm.modules.role.model.Roles.DRIVER);
+        com.markokosic.minicrm.modules.auth.model.UserPrincipal principal = new com.markokosic.minicrm.modules.auth.model.UserPrincipal(driverUser, new com.markokosic.minicrm.modules.role.StaticRolePermissions().of(driverUser));
 
         PageResponseDTO<ShiftResponseDTO> pageResponse = new PageResponseDTO<>(List.of(), 1, 10, 0L, 0, true, true);
 
@@ -68,10 +68,10 @@ class ShiftControllerTest {
         com.markokosic.minicrm.modules.user.User driverUser = new com.markokosic.minicrm.modules.user.User();
         driverUser.setId(5L);
         driverUser.setEmail("driver@taxi.com");
-        driverUser.setRoles(com.markokosic.minicrm.modules.role.dto.Roles.DRIVER);
-        com.markokosic.minicrm.modules.auth.model.UserPrincipal principal = new com.markokosic.minicrm.modules.auth.model.UserPrincipal(driverUser);
+        driverUser.setRoles(com.markokosic.minicrm.modules.role.model.Roles.DRIVER);
+        com.markokosic.minicrm.modules.auth.model.UserPrincipal principal = new com.markokosic.minicrm.modules.auth.model.UserPrincipal(driverUser, new com.markokosic.minicrm.modules.role.StaticRolePermissions().of(driverUser));
 
-        ShiftResponseDTO responseDTO = new ShiftResponseDTO(1L, null, null, new java.math.BigDecimal("100.00"), new java.math.BigDecimal("200.00"), new java.math.BigDecimal("100.00"), java.time.LocalDateTime.now(), java.time.LocalDateTime.now().plusHours(8), com.markokosic.minicrm.modules.shift.model.ShiftStatus.PENDING, null, null, java.util.List.of(), null);
+        ShiftResponseDTO responseDTO = new ShiftResponseDTO(1L, null, null, new java.math.BigDecimal("100.00"), new java.math.BigDecimal("200.00"), new java.math.BigDecimal("100.00"), java.time.LocalDateTime.now(), java.time.LocalDateTime.now().plusHours(8), com.markokosic.minicrm.modules.shift.model.ShiftStatus.PENDING, null, null, java.util.List.of(), null, null);
 
         when(shiftService.getMyShiftById(eq(5L), eq(1L))).thenReturn(responseDTO);
         when(i18n.getMessage("success.fetched")).thenReturn("Shift fetched");
@@ -87,8 +87,8 @@ class ShiftControllerTest {
         com.markokosic.minicrm.modules.user.User driverUser = new com.markokosic.minicrm.modules.user.User();
         driverUser.setId(5L);
         driverUser.setEmail("driver@taxi.com");
-        driverUser.setRoles(com.markokosic.minicrm.modules.role.dto.Roles.DRIVER);
-        com.markokosic.minicrm.modules.auth.model.UserPrincipal principal = new com.markokosic.minicrm.modules.auth.model.UserPrincipal(driverUser);
+        driverUser.setRoles(com.markokosic.minicrm.modules.role.model.Roles.DRIVER);
+        com.markokosic.minicrm.modules.auth.model.UserPrincipal principal = new com.markokosic.minicrm.modules.auth.model.UserPrincipal(driverUser, new com.markokosic.minicrm.modules.role.StaticRolePermissions().of(driverUser));
 
         var revenueEntry = new com.markokosic.minicrm.modules.shift.dto.request.CreateShiftRevenueEntryRequestDTO(
                 com.markokosic.minicrm.modules.shift.model.ShiftEntryCategory.REGULAR,
@@ -99,7 +99,7 @@ class ShiftControllerTest {
                 LocalDateTime.now(), LocalDateTime.now().plusHours(8), null, List.of(revenueEntry)
         );
 
-        ShiftResponseDTO responseDTO = new ShiftResponseDTO(1L, null, null, new java.math.BigDecimal("100.00"), new java.math.BigDecimal("200.00"), new java.math.BigDecimal("100.00"), java.time.LocalDateTime.now(), java.time.LocalDateTime.now().plusHours(8), com.markokosic.minicrm.modules.shift.model.ShiftStatus.PENDING, null, null, java.util.List.of(), null);
+        ShiftResponseDTO responseDTO = new ShiftResponseDTO(1L, null, null, new java.math.BigDecimal("100.00"), new java.math.BigDecimal("200.00"), new java.math.BigDecimal("100.00"), java.time.LocalDateTime.now(), java.time.LocalDateTime.now().plusHours(8), com.markokosic.minicrm.modules.shift.model.ShiftStatus.PENDING, null, null, java.util.List.of(), null, null);
 
         when(shiftService.createMyShift(eq(5L), any())).thenReturn(responseDTO);
         when(i18n.getMessage("success.added")).thenReturn("Shift added");
@@ -114,14 +114,14 @@ class ShiftControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "DRIVER")
+    @WithMockUser(authorities = "SHIFT_OWN_READ")
     void getAllShifts_Forbidden_WhenDriverRole() throws Exception {
         mockMvc.perform(get("/api/shifts"))
                 .andExpect(status().isForbidden());
     }
 
     @Test
-    @WithMockUser(roles = "DRIVER")
+    @WithMockUser(authorities = "SHIFT_OWN_WRITE")
     void createShift_Forbidden_WhenDriverRole() throws Exception {
         var revenueEntry = new com.markokosic.minicrm.modules.shift.dto.request.CreateShiftRevenueEntryRequestDTO(
                 com.markokosic.minicrm.modules.shift.model.ShiftEntryCategory.REGULAR,
@@ -139,7 +139,7 @@ class ShiftControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(authorities = "SHIFT_READ")
     void getAllShifts_Success_WhenAdminRole() throws Exception {
         PageResponseDTO<ShiftResponseDTO> pageResponse = new PageResponseDTO<>(List.of(), 1, 10, 0L, 0, true, true);
 
@@ -152,9 +152,9 @@ class ShiftControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(authorities = "SHIFT_APPROVE")
     void approveShift_Success_WhenAdminRole() throws Exception {
-        ShiftResponseDTO responseDTO = new ShiftResponseDTO(1L, null, null, new java.math.BigDecimal("100.00"), new java.math.BigDecimal("200.00"), new java.math.BigDecimal("100.00"), java.time.LocalDateTime.now(), java.time.LocalDateTime.now().plusHours(8), com.markokosic.minicrm.modules.shift.model.ShiftStatus.APPROVED, null, null, java.util.List.of(), null);
+        ShiftResponseDTO responseDTO = new ShiftResponseDTO(1L, null, null, new java.math.BigDecimal("100.00"), new java.math.BigDecimal("200.00"), new java.math.BigDecimal("100.00"), java.time.LocalDateTime.now(), java.time.LocalDateTime.now().plusHours(8), com.markokosic.minicrm.modules.shift.model.ShiftStatus.APPROVED, null, null, java.util.List.of(), null, null);
 
         when(shiftService.approveShift(1L)).thenReturn(responseDTO);
         when(i18n.getMessage("success.updated")).thenReturn("Shift updated");
@@ -166,7 +166,7 @@ class ShiftControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "DRIVER")
+    @WithMockUser(authorities = "SHIFT_OWN_WRITE")
     void approveShift_Forbidden_WhenDriverRole() throws Exception {
         mockMvc.perform(post("/api/shifts/1/approve"))
                 .andExpect(status().isForbidden());
@@ -177,8 +177,8 @@ class ShiftControllerTest {
         com.markokosic.minicrm.modules.user.User driverUser = new com.markokosic.minicrm.modules.user.User();
         driverUser.setId(5L);
         driverUser.setEmail("driver@taxi.com");
-        driverUser.setRoles(com.markokosic.minicrm.modules.role.dto.Roles.DRIVER);
-        com.markokosic.minicrm.modules.auth.model.UserPrincipal principal = new com.markokosic.minicrm.modules.auth.model.UserPrincipal(driverUser);
+        driverUser.setRoles(com.markokosic.minicrm.modules.role.model.Roles.DRIVER);
+        com.markokosic.minicrm.modules.auth.model.UserPrincipal principal = new com.markokosic.minicrm.modules.auth.model.UserPrincipal(driverUser, new com.markokosic.minicrm.modules.role.StaticRolePermissions().of(driverUser));
 
         var updateReq = new com.markokosic.minicrm.modules.shift.dto.request.UpdateShiftRevenueEntryRequestDTO(
                 101L, com.markokosic.minicrm.modules.shift.model.ShiftEntryCategory.REGULAR, null, new BigDecimal("150.00"), null, null
@@ -189,7 +189,7 @@ class ShiftControllerTest {
                 LocalDateTime.now(), LocalDateTime.now().plusHours(8), null, List.of(updateReq)
         );
 
-        ShiftResponseDTO responseDTO = new ShiftResponseDTO(1L, null, null, new java.math.BigDecimal("100.00"), new java.math.BigDecimal("200.00"), new java.math.BigDecimal("100.00"), java.time.LocalDateTime.now(), java.time.LocalDateTime.now().plusHours(8), com.markokosic.minicrm.modules.shift.model.ShiftStatus.PENDING, null, null, java.util.List.of(), null);
+        ShiftResponseDTO responseDTO = new ShiftResponseDTO(1L, null, null, new java.math.BigDecimal("100.00"), new java.math.BigDecimal("200.00"), new java.math.BigDecimal("100.00"), java.time.LocalDateTime.now(), java.time.LocalDateTime.now().plusHours(8), com.markokosic.minicrm.modules.shift.model.ShiftStatus.PENDING, null, null, java.util.List.of(), null, null);
 
         when(shiftService.updateMyShift(eq(5L), eq(1L), any())).thenReturn(responseDTO);
         when(i18n.getMessage("success.updated")).thenReturn("Shift updated");
@@ -203,7 +203,7 @@ class ShiftControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(authorities = "SHIFT_WRITE")
     void updateShift_Success_WhenAdminRole() throws Exception {
         var updateReq = new com.markokosic.minicrm.modules.shift.dto.request.UpdateShiftRevenueEntryRequestDTO(
                 101L, com.markokosic.minicrm.modules.shift.model.ShiftEntryCategory.REGULAR, null, new BigDecimal("150.00"), null, null
@@ -214,7 +214,7 @@ class ShiftControllerTest {
                 LocalDateTime.now(), LocalDateTime.now().plusHours(8), null, List.of(updateReq)
         );
 
-        ShiftResponseDTO responseDTO = new ShiftResponseDTO(1L, null, null, new java.math.BigDecimal("100.00"), new java.math.BigDecimal("200.00"), new java.math.BigDecimal("100.00"), java.time.LocalDateTime.now(), java.time.LocalDateTime.now().plusHours(8), com.markokosic.minicrm.modules.shift.model.ShiftStatus.PENDING, null, null, java.util.List.of(), null);
+        ShiftResponseDTO responseDTO = new ShiftResponseDTO(1L, null, null, new java.math.BigDecimal("100.00"), new java.math.BigDecimal("200.00"), new java.math.BigDecimal("100.00"), java.time.LocalDateTime.now(), java.time.LocalDateTime.now().plusHours(8), com.markokosic.minicrm.modules.shift.model.ShiftStatus.PENDING, null, null, java.util.List.of(), null, null);
 
         when(shiftService.updateShift(eq(1L), any())).thenReturn(responseDTO);
         when(i18n.getMessage("success.updated")).thenReturn("Shift updated");
@@ -231,8 +231,8 @@ class ShiftControllerTest {
         com.markokosic.minicrm.modules.user.User driverUser = new com.markokosic.minicrm.modules.user.User();
         driverUser.setId(5L);
         driverUser.setEmail("driver@taxi.com");
-        driverUser.setRoles(com.markokosic.minicrm.modules.role.dto.Roles.DRIVER);
-        com.markokosic.minicrm.modules.auth.model.UserPrincipal principal = new com.markokosic.minicrm.modules.auth.model.UserPrincipal(driverUser);
+        driverUser.setRoles(com.markokosic.minicrm.modules.role.model.Roles.DRIVER);
+        com.markokosic.minicrm.modules.auth.model.UserPrincipal principal = new com.markokosic.minicrm.modules.auth.model.UserPrincipal(driverUser, new com.markokosic.minicrm.modules.role.StaticRolePermissions().of(driverUser));
 
         when(i18n.getMessage("success.deleted")).thenReturn("Shift deleted");
 

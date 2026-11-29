@@ -1,7 +1,6 @@
 package com.markokosic.minicrm.common.config.security;
 
 import com.markokosic.minicrm.common.config.security.filter.JwtFilter;
-import com.markokosic.minicrm.modules.role.dto.Roles;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -14,6 +13,7 @@ import org.springframework.security.config.annotation.method.configuration.Enabl
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.annotation.AnnotationTemplateExpressionDefaults;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
@@ -49,17 +49,7 @@ public class SecurityConfig {
                                 "/api/swagger-ui.html",
                                 "/api/v3/api-docs/**"
                         ).permitAll()
-                        .requestMatchers(
-                                "/api/auth/change-password",
-                                "/api/auth/me",
-                                "/api/auth/logout"
-                        ).authenticated()
-                        .anyRequest().hasAnyRole(
-                                Roles.OWNER.name(),
-                                Roles.ADMIN.name(),
-                                Roles.DRIVER.name(),
-                                Roles.BACKOFFICE.name()
-                        ))
+                        .anyRequest().authenticated())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
                 .exceptionHandling(exception -> exception
@@ -68,6 +58,14 @@ public class SecurityConfig {
                 .build();
     }
 
+
+    /**
+     * Enables placeholder resolution in security meta-annotations such as {@code @RequiresPermission}.
+     */
+    @Bean
+    static AnnotationTemplateExpressionDefaults annotationTemplateExpressionDefaults() {
+        return new AnnotationTemplateExpressionDefaults();
+    }
 
     @Bean
     public BCryptPasswordEncoder passwordEncoder() {

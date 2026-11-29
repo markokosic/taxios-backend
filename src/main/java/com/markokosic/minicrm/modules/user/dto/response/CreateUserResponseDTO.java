@@ -1,6 +1,6 @@
 package com.markokosic.minicrm.modules.user.dto.response;
 
-import com.markokosic.minicrm.modules.role.dto.Roles;
+import com.markokosic.minicrm.modules.role.model.Roles;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 @Schema(description = "Response payload after creating a new user, containing the generated temporary password")

@@ -1,6 +1,6 @@
 package com.markokosic.minicrm.modules.user.dto.response;
 
-import com.markokosic.minicrm.modules.role.dto.Roles;
+import com.markokosic.minicrm.modules.role.model.Roles;
 import lombok.*;
 
 @Getter

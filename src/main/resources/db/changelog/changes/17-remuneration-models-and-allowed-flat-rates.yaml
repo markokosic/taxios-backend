@@ -1,0 +1,154 @@
+databaseChangeLog:
+  - changeSet:
+      id: 17-create-remuneration-flat-rate-percentage-configs-table
+      author: mkosic
+      changes:
+        - createTable:
+            tableName: remuneration_flat_rate_percentage_configs
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_remuneration_flat_rate_percentage_configs
+                    nullable: false
+              - column:
+                  name: flat_rate_type_id
+                  type: BIGINT
+              - column:
+                  name: driver_share_percentage
+                  type: numeric(5, 4)
+                  constraints:
+                    nullable: false
+        - addForeignKeyConstraint:
+            baseTableName: remuneration_flat_rate_percentage_configs
+            baseColumnNames: id
+            referencedTableName: driver_remuneration_configs
+            referencedColumnNames: id
+            constraintName: fk_remun_flat_rate_pct_base
+            onDelete: CASCADE
+        - addForeignKeyConstraint:
+            baseTableName: remuneration_flat_rate_percentage_configs
+            baseColumnNames: flat_rate_type_id
+            referencedTableName: flat_rate_types
+            referencedColumnNames: id
+            constraintName: fk_remun_flat_rate_pct_type
+            onDelete: RESTRICT
+
+  - changeSet:
+      id: 17-create-remuneration-fixed-per-shift-configs-table
+      author: mkosic
+      changes:
+        - createTable:
+            tableName: remuneration_fixed_per_shift_configs
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_remuneration_fixed_per_shift_configs
+                    nullable: false
+              - column:
+                  name: driver_payout_per_shift
+                  type: numeric(19, 2)
+                  constraints:
+                    nullable: false
+        - addForeignKeyConstraint:
+            baseTableName: remuneration_fixed_per_shift_configs
+            baseColumnNames: id
+            referencedTableName: driver_remuneration_configs
+            referencedColumnNames: id
+            constraintName: fk_remun_fixed_per_shift_base
+            onDelete: CASCADE
+
+  - changeSet:
+      id: 17-create-driver-allowed-flat-rate-types-table
+      author: mkosic
+      changes:
+        - createTable:
+            tableName: driver_allowed_flat_rate_types
+            columns:
+              - column:
+                  name: driver_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: flat_rate_code
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+        - addPrimaryKey:
+            tableName: driver_allowed_flat_rate_types
+            columnNames: driver_id, flat_rate_code
+            constraintName: pk_driver_allowed_flat_rate_types
+        - addForeignKeyConstraint:
+            baseTableName: driver_allowed_flat_rate_types
+            baseColumnNames: driver_id
+            referencedTableName: drivers
+            referencedColumnNames: id
+            constraintName: fk_driver_allowed_flat_rate_types_driver
+            onDelete: CASCADE
+
+  - changeSet:
+      id: 17-migrate-legacy-flat-rate-configs
+      author: mkosic
+      changes:
+        - sql:
+            comment: "Legacy FLAT_RATE configs: keep what the driver may enter as allowed flat rate types"
+            sql: |
+              -- specific flat rate type configs allow exactly that type
+              INSERT INTO driver_allowed_flat_rate_types (driver_id, flat_rate_code)
+              SELECT DISTINCT drc.driver_id, frt.flat_rate_code
+              FROM driver_remuneration_configs drc
+              JOIN remuneration_flat_rate_configs rfc ON rfc.id = drc.id
+              JOIN flat_rate_types frt ON frt.id = rfc.flat_rate_type_id
+              WHERE drc.is_current_remuneration = TRUE
+              ON CONFLICT DO NOTHING;
+
+              -- "all flat rides" configs allow every currently active type of the tenant
+              INSERT INTO driver_allowed_flat_rate_types (driver_id, flat_rate_code)
+              SELECT DISTINCT drc.driver_id, frt.flat_rate_code
+              FROM driver_remuneration_configs drc
+              JOIN remuneration_flat_rate_configs rfc ON rfc.id = drc.id AND rfc.flat_rate_type_id IS NULL
+              JOIN flat_rate_types frt ON frt.tenant_id = drc.tenant_id AND frt.is_current = TRUE AND frt.status = 'ACTIVE'
+              WHERE drc.is_current_remuneration = TRUE
+              ON CONFLICT DO NOTHING;
+
+        - sql:
+            comment: "Legacy FLAT_RATE configs: turn an unambiguous payout into FIXED_PER_SHIFT (not for weekly rent drivers, not for differing amounts)"
+            sql: |
+              WITH eligible AS (
+                  SELECT drc.driver_id, drc.tenant_id, MAX(rfc.driver_flat_rate_payout_per_shift) AS payout
+                  FROM driver_remuneration_configs drc
+                  JOIN remuneration_flat_rate_configs rfc ON rfc.id = drc.id
+                  WHERE drc.is_current_remuneration = TRUE
+                    AND NOT EXISTS (
+                        SELECT 1
+                        FROM driver_remuneration_configs w
+                        JOIN remuneration_weekly_rent_configs rw ON rw.id = w.id
+                        WHERE w.driver_id = drc.driver_id AND w.is_current_remuneration = TRUE
+                    )
+                  GROUP BY drc.driver_id, drc.tenant_id
+                  HAVING COUNT(DISTINCT rfc.driver_flat_rate_payout_per_shift) = 1
+                     AND BOOL_AND(rfc.driver_flat_rate_payout_per_shift IS NOT NULL)
+              ), base AS (
+                  INSERT INTO driver_remuneration_configs (driver_id, tenant_id, is_current_remuneration, valid_from, valid_until, config_type)
+                  SELECT driver_id, tenant_id, TRUE, CURRENT_DATE, NULL, 'FIXED_PER_SHIFT' FROM eligible
+                  RETURNING id, driver_id
+              )
+              INSERT INTO remuneration_fixed_per_shift_configs (id, driver_payout_per_shift)
+              SELECT base.id, e.payout
+              FROM base
+              JOIN eligible e ON e.driver_id = base.driver_id;
+
+        - sql:
+            comment: "Legacy FLAT_RATE configs end here, shifts keep referencing them so old settlements stay unchanged"
+            sql: |
+              UPDATE driver_remuneration_configs
+              SET is_current_remuneration = FALSE,
+                  valid_until = CURRENT_DATE - 1
+              WHERE config_type = 'FLAT_RATE'
+                AND is_current_remuneration = TRUE;

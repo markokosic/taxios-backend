@@ -225,6 +225,69 @@ class ShiftServiceTest {
     }
 
     @Test
+    void createMyShift_RejectsFlatRateTypeTheDriverIsNotAllowedToDrive() {
+        FlatRateType flatRateType = new FlatRateType();
+        flatRateType.setId(7L);
+        flatRateType.setFlatRateCode("VIE_GRAZ");
+
+        when(driver.getId()).thenReturn(10L);
+        when(driverRepository.findByUserId(5L)).thenReturn(Optional.of(driver));
+        when(driverRepository.findById(10L)).thenReturn(Optional.of(driver));
+        when(driver.getActiveRemunerationConfigs()).thenReturn(List.of(config));
+        when(carRepository.findById(10L)).thenReturn(Optional.of(car));
+        when(shiftMapper.toShiftEntity(any(), eq(driver), eq(car), eq(ShiftStatus.PENDING))).thenReturn(shift);
+        when(flatRateTypeRepository.findById(7L)).thenReturn(Optional.of(flatRateType));
+        when(flatRateTypeRepository.findAllByCurrentIsTrueAndFlatRateCodeIn(any())).thenReturn(List.of());
+
+        var revenueEntry = new CreateShiftRevenueEntryRequestDTO(
+                ShiftEntryCategory.FLAT_RATE, 7L, new BigDecimal("100.00"), null, null
+        );
+        var request = new CreateMyShiftRequestDTO(
+                10L, new BigDecimal("100.00"), new BigDecimal("200.00"),
+                LocalDateTime.of(2025, 5, 10, 8, 0), LocalDateTime.of(2025, 5, 10, 16, 0),
+                null,
+                List.of(revenueEntry)
+        );
+
+        var exception = assertThrows(com.markokosic.minicrm.exception.BadRequestException.class,
+                () -> shiftService.createMyShift(5L, request));
+        assertEquals("domain.shift.flat_rate_type_not_allowed", exception.getMessage());
+        verify(shiftRepository, never()).save(any());
+    }
+
+    @Test
+    void createMyShift_AcceptsFlatRateTypeTheDriverIsAllowedToDrive() {
+        FlatRateType flatRateType = new FlatRateType();
+        flatRateType.setId(7L);
+        flatRateType.setFlatRateCode("VIE_GRAZ");
+
+        when(driver.getId()).thenReturn(10L);
+        when(driverRepository.findByUserId(5L)).thenReturn(Optional.of(driver));
+        when(driverRepository.findById(10L)).thenReturn(Optional.of(driver));
+        when(driver.getActiveRemunerationConfigs()).thenReturn(List.of(config));
+        when(carRepository.findById(10L)).thenReturn(Optional.of(car));
+        when(shiftRevenueEntryMapper.toEntity(any(), any(), any(), any(), any(), any())).thenReturn(entry1);
+        when(shiftMapper.toShiftEntity(any(), eq(driver), eq(car), eq(ShiftStatus.PENDING))).thenReturn(shift);
+        when(flatRateTypeRepository.findById(7L)).thenReturn(Optional.of(flatRateType));
+        when(flatRateTypeRepository.findAllByCurrentIsTrueAndFlatRateCodeIn(any())).thenReturn(List.of(flatRateType));
+        when(shiftRepository.save(any())).thenReturn(shift);
+        when(shiftMapper.toDto(any())).thenReturn(mock(ShiftResponseDTO.class));
+
+        var revenueEntry = new CreateShiftRevenueEntryRequestDTO(
+                ShiftEntryCategory.FLAT_RATE, 7L, new BigDecimal("100.00"), null, null
+        );
+        var request = new CreateMyShiftRequestDTO(
+                10L, new BigDecimal("100.00"), new BigDecimal("200.00"),
+                LocalDateTime.of(2025, 5, 10, 8, 0), LocalDateTime.of(2025, 5, 10, 16, 0),
+                null,
+                List.of(revenueEntry)
+        );
+
+        assertNotNull(shiftService.createMyShift(5L, request));
+        verify(shiftRepository).save(any());
+    }
+
+    @Test
     void updateMyShift_Success_WhenPending_AndCarUpdated() {
         when(driver.getId()).thenReturn(10L);
         shift.setStatus(ShiftStatus.PENDING);
@@ -389,5 +452,89 @@ class ShiftServiceTest {
         assertEquals(new BigDecimal("25.00"), updatedFlat.getPricePerTrip());
         assertEquals(new BigDecimal("50.00"), updatedFlat.getRevenue());
         verify(shiftSettlementCalculator).calculate(eq(shift), isNull());
+    }
+
+    private FlatRateType flatRateVersion(long id, String code, String price) {
+        FlatRateType type = new FlatRateType();
+        type.setId(id);
+        type.setFlatRateCode(code);
+        type.setDefaultPrice(new BigDecimal(price));
+        return type;
+    }
+
+    private UpdateShiftRequestDTO updateRequestWith(UpdateShiftRevenueEntryRequestDTO... entries) {
+        return new UpdateShiftRequestDTO(
+                null,
+                new BigDecimal("100.00"),
+                new BigDecimal("200.00"),
+                LocalDateTime.of(2025, 5, 10, 8, 0),
+                LocalDateTime.of(2025, 5, 10, 16, 0),
+                null,
+                List.of(entries)
+        );
+    }
+
+    @Test
+    void updateShift_addingFlatRateEntry_UsesVersionFromShiftSnapshotInsteadOfCurrent() {
+        FlatRateType snapshotVersion = flatRateVersion(7L, "VIE_GRAZ", "50.00");
+        FlatRateType currentVersion = flatRateVersion(8L, "VIE_GRAZ", "60.00");
+        shift.getAllowedFlatRateTypes().add(snapshotVersion);
+
+        when(shiftRepository.findById(50L)).thenReturn(Optional.of(shift));
+        when(shiftRepository.save(any(Shift.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(flatRateTypeRepository.findById(8L)).thenReturn(Optional.of(currentVersion));
+        when(shiftRevenueEntryMapper.toEntity(any(), any(), any(), any(), any(), any())).thenReturn(new ShiftRevenueEntry());
+
+        shiftService.updateShift(50L, updateRequestWith(
+                new UpdateShiftRevenueEntryRequestDTO(null, ShiftEntryCategory.FLAT_RATE, 8L, null, 2L, null)
+        ));
+
+        verify(shiftRevenueEntryMapper).toEntity(
+                eq(shift),
+                same(snapshotVersion),
+                eq(ShiftEntryCategory.FLAT_RATE),
+                eq(new BigDecimal("100.00")),
+                eq(new BigDecimal("50.00")),
+                eq(2L)
+        );
+        verify(driver, never()).isFlatRateTypeAllowed(any());
+    }
+
+    @Test
+    void updateShift_addingFlatRateEntryMissingInShiftSnapshot_IsRejectedEvenIfAllowedToday() {
+        FlatRateType allowedToday = flatRateVersion(9L, "VIE_LINZ", "70.00");
+        shift.getAllowedFlatRateTypes().add(flatRateVersion(7L, "VIE_GRAZ", "50.00"));
+
+        when(shiftRepository.findById(50L)).thenReturn(Optional.of(shift));
+        when(flatRateTypeRepository.findById(9L)).thenReturn(Optional.of(allowedToday));
+        lenient().when(driver.isFlatRateTypeAllowed(allowedToday)).thenReturn(true);
+
+        var exception = assertThrows(com.markokosic.minicrm.exception.BadRequestException.class,
+                () -> shiftService.updateShift(50L, updateRequestWith(
+                        new UpdateShiftRevenueEntryRequestDTO(null, ShiftEntryCategory.FLAT_RATE, 9L, null, 1L, null)
+                )));
+
+        assertEquals("domain.shift.flat_rate_type_not_allowed", exception.getMessage());
+        verify(shiftRepository, never()).save(any());
+    }
+
+    @Test
+    void createShift_WithoutRemunerationConfig_IsRejected() {
+        when(driverRepository.findById(10L)).thenReturn(Optional.of(driver));
+        when(carRepository.findById(10L)).thenReturn(Optional.of(car));
+        when(driver.getActiveRemunerationConfigs()).thenReturn(List.of());
+
+        var request = new com.markokosic.minicrm.modules.shift.dto.request.CreateShiftRequestDTO(
+                10L, 10L, new BigDecimal("100.00"), new BigDecimal("200.00"),
+                LocalDateTime.of(2025, 5, 10, 8, 0), LocalDateTime.of(2025, 5, 10, 16, 0),
+                null,
+                List.of()
+        );
+
+        var exception = assertThrows(com.markokosic.minicrm.exception.BadRequestException.class,
+                () -> shiftService.createShift(request));
+
+        assertEquals("domain.shift.no_remuneration_config", exception.getMessage());
+        verify(shiftRepository, never()).save(any());
     }
 }

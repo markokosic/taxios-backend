@@ -16,7 +16,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
+import com.markokosic.minicrm.modules.role.RequiresPermission;
+import com.markokosic.minicrm.modules.role.model.Permission;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -27,7 +28,7 @@ import java.util.List;
 @RequiredArgsConstructor
 @Validated
 @Tag(name = "Flat Rate Types", description = "Endpoints for managing custom flat rate trip types")
-@PreAuthorize("hasAnyRole(T(com.markokosic.minicrm.modules.role.dto.Roles).ADMIN.name(), T(com.markokosic.minicrm.modules.role.dto.Roles).OWNER.name())")
+@RequiresPermission(Permission.FLAT_RATE_TYPE_READ)
 public class FlatRateTypeController {
 
 	private final FlatRateTypeService flatRateTypeService;
@@ -51,6 +52,7 @@ public class FlatRateTypeController {
 	@Operation(summary = "Create a new flat rate type", description = "Adds a custom flat rate trip type (e.g. 'Wien -> Graz').")
 	@ApiResponse(responseCode = "201", description = "Flat rate type created successfully")
 	@ApiResponse(responseCode = "400", description = "Invalid request payload", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+	@RequiresPermission(Permission.FLAT_RATE_TYPE_WRITE)
 	public ResponseEntity<ApiResponseDTO<FlatRateTypeResponseDTO>> createFlatRateType(@Valid @RequestBody CreateFlatRateTypeRequestDTO request) {
 		FlatRateTypeResponseDTO created = flatRateTypeService.createFlatRateType(request);
 		return ResponseEntity.status(HttpStatus.CREATED).body(new ApiResponseDTO<>(true, created, i18n.getMessage("success.added")));
@@ -58,6 +60,7 @@ public class FlatRateTypeController {
 
 	@PutMapping(value = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
 	@Operation(summary = "Update flat rate type")
+	@RequiresPermission(Permission.FLAT_RATE_TYPE_WRITE)
 	public ResponseEntity<ApiResponseDTO<FlatRateTypeResponseDTO>> updateFlatRateType(
 			@PathVariable Long id,
 			@Valid @RequestBody CreateFlatRateTypeRequestDTO request
@@ -68,6 +71,7 @@ public class FlatRateTypeController {
 
 	@DeleteMapping("/{id}")
 	@Operation(summary = "Deactivate a flat rate type")
+	@RequiresPermission(Permission.FLAT_RATE_TYPE_WRITE)
 	public ResponseEntity<ApiResponseDTO<Void>> deactivateFlatRateType(@PathVariable Long id) {
 		flatRateTypeService.deactivateFlatRateType(id);
 		return ResponseEntity.ok(new ApiResponseDTO<>(true, null, i18n.getMessage("success.deleted")));

@@ -1,6 +1,7 @@
 package com.markokosic.minicrm.modules.auth.service;
 
 import com.markokosic.minicrm.modules.auth.model.UserPrincipal;
+import com.markokosic.minicrm.modules.role.StaticRolePermissions;
 import com.markokosic.minicrm.modules.user.User;
 import com.markokosic.minicrm.modules.user.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -8,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -22,6 +24,9 @@ class UserDetailsServiceImplTest {
 
     @Mock
     private UserRepository userRepository;
+
+    @Spy
+    private StaticRolePermissions rolePermissions = new StaticRolePermissions();
 
     @InjectMocks
     private UserDetailsServiceImpl userDetailsService;

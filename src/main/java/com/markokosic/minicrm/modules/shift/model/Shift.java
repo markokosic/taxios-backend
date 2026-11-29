@@ -3,6 +3,7 @@ package com.markokosic.minicrm.modules.shift.model;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.markokosic.minicrm.modules.car.model.Car;
 import com.markokosic.minicrm.modules.driver.model.Driver;
+import com.markokosic.minicrm.modules.flatratetype.model.FlatRateType;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -14,6 +15,8 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
 
 @Entity
 @Getter
@@ -74,56 +77,26 @@ public class Shift {
 	)
 	private List<com.markokosic.minicrm.modules.driver.model.DriverRemunerationConfig> appliedRemunerationConfigs = new ArrayList<>();
 
-	public com.markokosic.minicrm.modules.driver.model.DriverRemunerationConfig getAppliedConfigForEntry(ShiftEntryCategory category, com.markokosic.minicrm.modules.flatratetype.model.FlatRateType flatRateType) {
-		if (category == ShiftEntryCategory.FLAT_RATE && flatRateType != null) {
-			java.util.Optional<com.markokosic.minicrm.modules.driver.model.FlatRateRemunerationConfig> specificConfig = this.appliedRemunerationConfigs.stream()
-					.map(org.hibernate.Hibernate::unproxy)
-					.map(com.markokosic.minicrm.modules.driver.model.DriverRemunerationConfig.class::cast)
-					.filter(c -> c instanceof com.markokosic.minicrm.modules.driver.model.FlatRateRemunerationConfig fc && fc.getFlatRateType() != null &&
-							((flatRateType.getId() != null && flatRateType.getId().equals(fc.getFlatRateType().getId())) ||
-							 (flatRateType.getFlatRateCode() != null && flatRateType.getFlatRateCode().equalsIgnoreCase(fc.getFlatRateType().getFlatRateCode()))))
-					.map(c -> (com.markokosic.minicrm.modules.driver.model.FlatRateRemunerationConfig) c)
-					.findFirst();
-			if (specificConfig.isPresent()) {
-				return specificConfig.get();
-			}
+	@ManyToMany(fetch = FetchType.LAZY)
+	@JoinTable(
+			name = "shift_allowed_flat_rate_types",
+			joinColumns = @JoinColumn(name = "shift_id"),
+			inverseJoinColumns = @JoinColumn(name = "flat_rate_type_id")
+	)
+	private List<FlatRateType> allowedFlatRateTypes = new ArrayList<>();
+
+	public Optional<FlatRateType> findAllowedFlatRateType(FlatRateType requested) {
+		if (requested == null || requested.getFlatRateCode() == null) {
+			return Optional.empty();
 		}
+		return allowedFlatRateTypes.stream()
+				.filter(type -> Objects.equals(type.getFlatRateCode(), requested.getFlatRateCode()))
+				.findFirst();
+	}
 
-		if (category == ShiftEntryCategory.REGULAR) {
-			java.util.Optional<com.markokosic.minicrm.modules.driver.model.DriverRemunerationConfig> percentageConfig = this.appliedRemunerationConfigs.stream()
-					.map(org.hibernate.Hibernate::unproxy)
-					.map(com.markokosic.minicrm.modules.driver.model.DriverRemunerationConfig.class::cast)
-					.filter(c -> c.getType() == com.markokosic.minicrm.modules.remuneration.RemunerationModelType.PERCENTAGE_SHARE)
-					.findFirst();
-			if (percentageConfig.isPresent()) {
-				return percentageConfig.get();
-			}
-			java.util.Optional<com.markokosic.minicrm.modules.driver.model.DriverRemunerationConfig> weeklyConfig = this.appliedRemunerationConfigs.stream()
-					.map(org.hibernate.Hibernate::unproxy)
-					.map(com.markokosic.minicrm.modules.driver.model.DriverRemunerationConfig.class::cast)
-					.filter(c -> c.getType() == com.markokosic.minicrm.modules.remuneration.RemunerationModelType.WEEKLY_FIXED_RATE)
-					.findFirst();
-			if (weeklyConfig.isPresent()) {
-				return weeklyConfig.get();
-			}
-		}
-
-		com.markokosic.minicrm.modules.remuneration.RemunerationModelType targetType = switch (category) {
-			case REGULAR -> com.markokosic.minicrm.modules.remuneration.RemunerationModelType.PERCENTAGE_SHARE;
-			case FLAT_RATE -> com.markokosic.minicrm.modules.remuneration.RemunerationModelType.FLAT_RATE;
-			case WEEKLY -> com.markokosic.minicrm.modules.remuneration.RemunerationModelType.WEEKLY_FIXED_RATE;
-		};
-
-		return this.appliedRemunerationConfigs.stream()
-				.map(org.hibernate.Hibernate::unproxy)
-				.map(com.markokosic.minicrm.modules.driver.model.DriverRemunerationConfig.class::cast)
-				.filter(c -> {
-					if (c.getType() != targetType) return false;
-					if (c instanceof com.markokosic.minicrm.modules.driver.model.FlatRateRemunerationConfig fc) return fc.getFlatRateType() == null;
-					return true;
-				})
-				.findFirst()
-				.orElseThrow(() -> new IllegalStateException("No applied remuneration config found for entry category: " + category));
+	/** Empty if no applied config claims the entry, which means the revenue stays with the company. */
+	public java.util.Optional<com.markokosic.minicrm.modules.driver.model.DriverRemunerationConfig> getAppliedConfigForEntry(ShiftEntryCategory category, com.markokosic.minicrm.modules.flatratetype.model.FlatRateType flatRateType) {
+		return com.markokosic.minicrm.modules.remuneration.RemunerationConfigResolver.resolve(this.appliedRemunerationConfigs, category, flatRateType);
 	}
 
 	public void addRevenueEntry(ShiftRevenueEntry entry) {

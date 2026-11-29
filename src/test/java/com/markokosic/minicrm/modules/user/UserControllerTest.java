@@ -3,7 +3,7 @@ package com.markokosic.minicrm.modules.user;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.markokosic.minicrm.common.I18nService;
 import com.markokosic.minicrm.common.dto.response.PageResponseDTO;
-import com.markokosic.minicrm.modules.role.dto.Roles;
+import com.markokosic.minicrm.modules.role.model.Roles;
 import com.markokosic.minicrm.modules.user.dto.request.CreateUserRequestDTO;
 import com.markokosic.minicrm.modules.user.dto.request.UpdateUserRequestDTO;
 import com.markokosic.minicrm.modules.user.dto.response.CreateUserResponseDTO;
@@ -47,7 +47,7 @@ class UserControllerTest {
     private I18nService i18n;
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(authorities = "USER_WRITE")
     void createUser_Success() throws Exception {
         CreateUserRequestDTO requestDTO = new CreateUserRequestDTO(
                 "admin@example.com", "Max", "Mustermann", Roles.ADMIN
@@ -69,7 +69,7 @@ class UserControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(authorities = "USER_READ")
     void getUser_Success() throws Exception {
         UserResponseDTO userDTO = new UserResponseDTO(1L, "Max", "Mustermann", "max@example.com");
         when(userService.getUserById(1L)).thenReturn(userDTO);
@@ -82,7 +82,7 @@ class UserControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(authorities = "USER_READ")
     void getAllUsers_Success() throws Exception {
         UserResponseDTO userDTO = new UserResponseDTO(1L, "Max", "Mustermann", "max@example.com");
         PageResponseDTO<UserResponseDTO> pageResponse = new PageResponseDTO<>(
@@ -99,7 +99,7 @@ class UserControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(authorities = "USER_WRITE")
     void updateUser_Success() throws Exception {
         UpdateUserRequestDTO requestDTO = new UpdateUserRequestDTO(
                 "max@example.com", "Max", "Mustermann", Roles.ADMIN
@@ -118,7 +118,7 @@ class UserControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(authorities = "USER_WRITE")
     void deleteUser_Success() throws Exception {
         doNothing().when(userService).deleteUser(1L);
         when(i18n.getMessage("success.deleted")).thenReturn("Deleted successfully");

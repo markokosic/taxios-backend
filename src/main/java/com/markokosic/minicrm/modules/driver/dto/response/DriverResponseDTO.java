@@ -33,9 +33,18 @@ public record DriverResponseDTO(
 		@Schema(description = "Current remuneration configuration", requiredMode = Schema.RequiredMode.REQUIRED)
 		List<RemunerationConfigResponseDTO> currentRemunerationConfigs,
 
+		@Schema(description = "Flat rate types the driver is allowed to enter as revenue", requiredMode = Schema.RequiredMode.REQUIRED)
+		List<AllowedFlatRateTypeDTO> allowedFlatRateTypes,
+
 		@Schema(description = "Timestamp when the driver was created", requiredMode = Schema.RequiredMode.REQUIRED)
 		LocalDateTime createdAt,
 
 		@Schema(description = "Timestamp of the last update", requiredMode = Schema.RequiredMode.REQUIRED)
 		LocalDateTime updatedAt
-) {}
+) {
+
+	public DriverResponseDTO withAllowedFlatRateTypes(List<AllowedFlatRateTypeDTO> allowedFlatRateTypes) {
+		return new DriverResponseDTO(id, userId, firstName, lastName, email, phone, status,
+				currentRemunerationConfigs, allowedFlatRateTypes, createdAt, updatedAt);
+	}
+}

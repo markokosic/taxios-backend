@@ -14,10 +14,13 @@ import java.time.LocalDate;
 @JsonSubTypes({
 		@JsonSubTypes.Type(value = PercentageShareRemunerationResponseDTO.class, name = "PERCENTAGE_SHARE"),
 		@JsonSubTypes.Type(value = WeeklyFixedRateRemunerationResponseDTO.class, name = "WEEKLY_FIXED_RATE"),
-		@JsonSubTypes.Type(value = FlatRateRemunerationResponseDTO.class, name = "FLAT_RATE")
+		@JsonSubTypes.Type(value = FlatRateRemunerationResponseDTO.class, name = "FLAT_RATE"),
+		@JsonSubTypes.Type(value = FlatRatePercentageRemunerationResponseDTO.class, name = "FLAT_RATE_PERCENTAGE"),
+		@JsonSubTypes.Type(value = FixedPerShiftRemunerationResponseDTO.class, name = "FIXED_PER_SHIFT")
 })
 public sealed interface RemunerationConfigResponseDTO
-		permits PercentageShareRemunerationResponseDTO, WeeklyFixedRateRemunerationResponseDTO, FlatRateRemunerationResponseDTO {
+		permits PercentageShareRemunerationResponseDTO, WeeklyFixedRateRemunerationResponseDTO, FlatRateRemunerationResponseDTO,
+				FlatRatePercentageRemunerationResponseDTO, FixedPerShiftRemunerationResponseDTO {
 	Long id();
 	LocalDate validFrom();
 	LocalDate validUntil();

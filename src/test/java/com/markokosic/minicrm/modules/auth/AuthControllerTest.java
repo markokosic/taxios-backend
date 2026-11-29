@@ -55,14 +55,15 @@ class AuthControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser
     void getMe_Success() throws Exception {
         MeResponseDTO meDTO = MeResponseDTO.builder()
                 .id(1L)
                 .firstName("Max")
                 .lastName("Mustermann")
                 .email("max@example.com")
-                .role(com.markokosic.minicrm.modules.role.dto.Roles.ADMIN)
+                .role(com.markokosic.minicrm.modules.role.model.Roles.DRIVER)
+                .permissions(new com.markokosic.minicrm.modules.role.StaticRolePermissions().forRole(com.markokosic.minicrm.modules.role.model.Roles.DRIVER))
                 .mustChangePassword(false)
                 .tenantId(10L)
                 .tenantName("TestTenant")
@@ -73,7 +74,9 @@ class AuthControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data.email").value("max@example.com"))
-                .andExpect(jsonPath("$.data.role").value("ADMIN"))
+                .andExpect(jsonPath("$.data.role").value("DRIVER"))
+                .andExpect(jsonPath("$.data.permissions", org.hamcrest.Matchers.containsInAnyOrder(
+                        "CAR_LOOKUP", "DRIVER_OWN_READ", "SHIFT_OWN_READ", "SHIFT_OWN_WRITE", "FUEL_STATION_READ")))
                 .andExpect(jsonPath("$.data.mustChangePassword").value(false))
                 .andExpect(jsonPath("$.data.tenantName").value("TestTenant"));
     }
@@ -136,7 +139,7 @@ class AuthControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser
     void logout_Success() throws Exception {
         mockMvc.perform(post("/api/auth/logout"))
                 .andExpect(status().isOk())
@@ -145,10 +148,10 @@ class AuthControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser
     void changePassword_Success() throws Exception {
         ChangePasswordRequestDTO requestDTO = new ChangePasswordRequestDTO("oldPass123", "newPass456");
-        UserResponseDTO userDTO = new UserResponseDTO(1L, "Max", "Mustermann", "max@tenant1.com", com.markokosic.minicrm.modules.role.dto.Roles.ADMIN, false);
+        UserResponseDTO userDTO = new UserResponseDTO(1L, "Max", "Mustermann", "max@tenant1.com", com.markokosic.minicrm.modules.role.model.Roles.ADMIN, false);
         AuthResponseDTO responseDTO = new AuthResponseDTO("new-access-token", "new-refresh-token", userDTO);
 
         when(authService.changePassword(any())).thenReturn(responseDTO);
@@ -163,7 +166,7 @@ class AuthControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser
     void changePassword_ValidationError() throws Exception {
         ChangePasswordRequestDTO requestDTO = new ChangePasswordRequestDTO("", "short");
 
