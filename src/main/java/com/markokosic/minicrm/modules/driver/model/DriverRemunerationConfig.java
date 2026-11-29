@@ -5,6 +5,7 @@ import com.markokosic.minicrm.modules.remuneration.RemunerationModelType;
 import com.markokosic.minicrm.modules.remuneration.RemunerationSplit;
 import com.markokosic.minicrm.modules.flatratetype.model.FlatRateType;
 import jakarta.persistence.*;
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
 import org.hibernate.annotations.TenantId;
@@ -40,6 +41,11 @@ public abstract class DriverRemunerationConfig {
 
 	@Column(name = "valid_until")
 	private LocalDate validUntil;
+
+	@Setter(AccessLevel.NONE)
+	@Enumerated(EnumType.STRING)
+	@Column(name = "config_type", insertable = false, updatable = false)
+	private RemunerationModelType modelType;
 
 	public abstract RemunerationModelType getType();
 

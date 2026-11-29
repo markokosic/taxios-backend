@@ -3,6 +3,7 @@ package com.markokosic.minicrm.modules.report;
 import com.markokosic.minicrm.common.I18nService;
 import com.markokosic.minicrm.common.dto.response.ApiResponseDTO;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -13,7 +14,9 @@ import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import com.markokosic.minicrm.modules.remuneration.RemunerationModelType;
 import com.markokosic.minicrm.modules.role.RequiresPermission;
+import com.markokosic.minicrm.modules.shift.model.ShiftEntryCategory;
 import com.markokosic.minicrm.modules.role.model.Permission;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -36,20 +39,25 @@ public class ReportController {
 	private final I18nService i18n;
 
 	@GetMapping("/revenue")
-	@Operation(summary = "Get revenue report", description = "Generates a comprehensive revenue report for a specified date range, optionally filtered by driver and grouped by date or driver.")
+	@Operation(summary = "Get revenue report", description = "Generates a revenue report over the approved shifts of a date range. Optional filters narrow the shifts by driver, car, flat rate, revenue category and applied remuneration model; rows can be grouped by period, driver or car.")
 	@ApiResponse(responseCode = "200", description = "Revenue report generated successfully")
 	@ApiResponse(responseCode = "400", description = "Invalid date range or request parameters", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
 	@ApiResponse(responseCode = "401", description = "Unauthorized", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
 	public ResponseEntity<ApiResponseDTO<RevenueReportResponseDTO>> getRevenueReport(
-			@RequestParam
-			@DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-			LocalDate dateFrom,
-			@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-			LocalDate dateTo,
-			@RequestParam (required = false) Long driverId,
-			@RequestParam (required = false) GroupBy groupBy
+			@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateFrom,
+			@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateTo,
+			@RequestParam(required = false) Long driverId,
+			@RequestParam(required = false) Long carId,
+			@Parameter(description = "Only shifts with revenue from this flat rate, matched across all versions of it")
+			@RequestParam(required = false) Long flatRateTypeId,
+			@Parameter(description = "Only shifts with revenue of this category")
+			@RequestParam(required = false) ShiftEntryCategory entryCategory,
+			@Parameter(description = "Only shifts settled with this remuneration model")
+			@RequestParam(required = false) RemunerationModelType remunerationModel,
+			@RequestParam(required = false) GroupBy groupBy
 	) {
-		RevenueReportResponseDTO revenueReport = reportService.generateRevenueReport(dateFrom, dateTo, driverId, groupBy);
+		RevenueReportFilter filter = new RevenueReportFilter(dateFrom, dateTo, driverId, carId, flatRateTypeId, entryCategory, remunerationModel);
+		RevenueReportResponseDTO revenueReport = reportService.generateRevenueReport(filter, groupBy);
 		return ResponseEntity.status(HttpStatus.OK).body(new ApiResponseDTO<>(true, revenueReport, i18n.getMessage("success.fetched")));
 	}
 

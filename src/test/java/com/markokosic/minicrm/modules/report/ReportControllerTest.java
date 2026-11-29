@@ -41,7 +41,7 @@ class ReportControllerTest {
         RevenueReportSummaryDTO totals = new RevenueReportSummaryDTO(BigDecimal.TEN, BigDecimal.ONE, BigDecimal.TEN, 1);
         RevenueReportResponseDTO responseDTO = new RevenueReportResponseDTO(dateFrom, dateTo, GroupBy.NONE, totals, List.of());
 
-        when(reportService.generateRevenueReport(eq(dateFrom), eq(dateTo), any(), any())).thenReturn(responseDTO);
+        when(reportService.generateRevenueReport(eq(RevenueReportFilter.period(dateFrom, dateTo)), any())).thenReturn(responseDTO);
         when(i18n.getMessage("success.fetched")).thenReturn("Fetched");
 
         mockMvc.perform(get("/api/reports/revenue")
