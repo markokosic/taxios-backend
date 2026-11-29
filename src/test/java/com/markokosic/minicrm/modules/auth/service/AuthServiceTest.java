@@ -10,7 +10,8 @@ import com.markokosic.minicrm.modules.auth.dto.request.RegisterTenantRequestDTO;
 import com.markokosic.minicrm.modules.auth.dto.response.MeResponseDTO;
 import com.markokosic.minicrm.modules.auth.dto.response.RegisterTenantResponseDTO;
 import com.markokosic.minicrm.modules.auth.model.UserPrincipal;
-import com.markokosic.minicrm.modules.role.dto.Roles;
+import com.markokosic.minicrm.modules.role.StaticRolePermissions;
+import com.markokosic.minicrm.modules.role.model.Roles;
 import com.markokosic.minicrm.modules.tenant.Tenant;
 import com.markokosic.minicrm.modules.tenant.TenantRepository;
 import com.markokosic.minicrm.modules.user.User;
@@ -35,6 +36,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @ExtendWith(MockitoExtension.class)
 public class AuthServiceTest {
+
+	private static final StaticRolePermissions ROLE_PERMISSIONS = new StaticRolePermissions();
 
 	@Mock
 	private TenantRepository tenantRepository;
@@ -121,7 +124,7 @@ public class AuthServiceTest {
 		user.setLastName("Mustermann");
 		user.setRoles(Roles.OWNER);
 
-		UserPrincipal principal = new UserPrincipal(user);
+		UserPrincipal principal = new UserPrincipal(user, ROLE_PERMISSIONS.of(user));
 		Authentication auth = new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities());
 		SecurityContextHolder.getContext().setAuthentication(auth);
 
@@ -137,6 +140,7 @@ public class AuthServiceTest {
 		assertNotNull(result);
 		assertEquals("test@test.com", result.getEmail());
 		assertEquals(Roles.OWNER, result.getRole());
+		assertEquals(ROLE_PERMISSIONS.forRole(Roles.OWNER), result.getPermissions());
 		assertFalse(result.isMustChangePassword());
 		assertEquals("TEST TENANT", result.getTenantName());
 		assertEquals(100L, result.getTenantId());
@@ -154,7 +158,7 @@ public class AuthServiceTest {
 		user.setRoles(Roles.ADMIN);
 		user.setMustChangePassword(true);
 
-		UserPrincipal principal = new UserPrincipal(user);
+		UserPrincipal principal = new UserPrincipal(user, ROLE_PERMISSIONS.of(user));
 		Authentication auth = new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities());
 		SecurityContextHolder.getContext().setAuthentication(auth);
 
@@ -195,7 +199,7 @@ public class AuthServiceTest {
 		user.setEmail("test@test.com");
 		user.setPassword("hashedOldPassword");
 
-		UserPrincipal principal = new UserPrincipal(user);
+		UserPrincipal principal = new UserPrincipal(user, ROLE_PERMISSIONS.of(user));
 		Authentication auth = new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities());
 		SecurityContextHolder.getContext().setAuthentication(auth);
 
@@ -216,7 +220,7 @@ public class AuthServiceTest {
 		user.setEmail("test@test.com");
 		user.setPassword("hashedOldPassword");
 
-		UserPrincipal principal = new UserPrincipal(user);
+		UserPrincipal principal = new UserPrincipal(user, ROLE_PERMISSIONS.of(user));
 		Authentication auth = new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities());
 		SecurityContextHolder.getContext().setAuthentication(auth);
 

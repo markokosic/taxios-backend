@@ -1,6 +1,6 @@
 package com.markokosic.minicrm.modules.auth.model;
 
-import com.markokosic.minicrm.modules.role.dto.Roles;
+import com.markokosic.minicrm.modules.role.model.Permission;
 import com.markokosic.minicrm.modules.user.User;
 import com.markokosic.minicrm.modules.user.model.UserStatus;
 import org.springframework.security.core.GrantedAuthority;
@@ -8,19 +8,27 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
 import java.util.Collection;
-import java.util.Collections;
+import java.util.Set;
 
 public class UserPrincipal implements UserDetails {
 
     private final User user;
+    private final Set<Permission> permissions;
 
-    public UserPrincipal(User user) {
+    public UserPrincipal(User user, Set<Permission> permissions) {
         this.user = user;
+        this.permissions = Set.copyOf(permissions);
     }
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        return Collections.singleton(new SimpleGrantedAuthority("ROLE_" + user.getRoles().name()));
+        return permissions.stream()
+                .map(permission -> new SimpleGrantedAuthority(permission.name()))
+                .toList();
+    }
+
+    public Set<Permission> getPermissions() {
+        return permissions;
     }
 
 

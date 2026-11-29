@@ -23,7 +23,7 @@ import com.markokosic.minicrm.modules.driver.model.FlatRateRemunerationConfig;
 import com.markokosic.minicrm.modules.driver.repository.DriverRemunerationConfigRepository;
 import com.markokosic.minicrm.modules.driver.repository.DriverRepository;
 import com.markokosic.minicrm.modules.remuneration.RemunerationModelType;
-import com.markokosic.minicrm.modules.role.dto.Roles;
+import com.markokosic.minicrm.modules.role.model.Roles;
 import com.markokosic.minicrm.modules.user.User;
 import com.markokosic.minicrm.modules.user.UserRepository;
 import com.markokosic.minicrm.modules.user.UserService;

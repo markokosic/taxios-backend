@@ -1,6 +1,6 @@
 package com.markokosic.minicrm.modules.user;
 
-import com.markokosic.minicrm.modules.role.dto.Roles;
+import com.markokosic.minicrm.modules.role.model.Roles;
 import com.markokosic.minicrm.modules.user.model.UserStatus;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
