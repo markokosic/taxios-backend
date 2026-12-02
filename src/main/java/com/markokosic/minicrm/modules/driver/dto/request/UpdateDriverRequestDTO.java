@@ -25,5 +25,8 @@ public record UpdateDriverRequestDTO(
 		String phone,
 
 
-		List<CreateRemunerationRequestDTO> remunerationConfigs
+		List<CreateRemunerationRequestDTO> remunerationConfigs,
+
+		@Schema(description = "Flat rate types (IDs) the driver is allowed to enter as revenue. Null keeps the current selection, an empty list removes all.", nullable = true)
+		List<Long> allowedFlatRateTypeIds
 ) {}

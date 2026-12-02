@@ -34,14 +34,14 @@ class ReportControllerTest {
     private I18nService i18n;
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(authorities = "REPORT_READ")
     void getRevenueReport_Success() throws Exception {
         LocalDate dateFrom = LocalDate.of(2025, 1, 1);
         LocalDate dateTo = LocalDate.of(2025, 1, 31);
         RevenueReportSummaryDTO totals = new RevenueReportSummaryDTO(BigDecimal.TEN, BigDecimal.ONE, BigDecimal.TEN, 1);
         RevenueReportResponseDTO responseDTO = new RevenueReportResponseDTO(dateFrom, dateTo, GroupBy.NONE, totals, List.of());
 
-        when(reportService.generateRevenueReport(eq(dateFrom), eq(dateTo), any(), any())).thenReturn(responseDTO);
+        when(reportService.generateRevenueReport(eq(RevenueReportFilter.period(dateFrom, dateTo)), any())).thenReturn(responseDTO);
         when(i18n.getMessage("success.fetched")).thenReturn("Fetched");
 
         mockMvc.perform(get("/api/reports/revenue")
@@ -52,7 +52,7 @@ class ReportControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(authorities = "REPORT_READ")
     void getDashboardReport_Success() throws Exception {
         DashboardReportDTO dashboardDTO = new DashboardReportDTO(
                 2025, 5, BigDecimal.TEN, BigDecimal.ONE, BigDecimal.TEN, 1L

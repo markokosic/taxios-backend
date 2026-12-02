@@ -22,7 +22,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
+import com.markokosic.minicrm.modules.role.RequiresPermission;
+import com.markokosic.minicrm.modules.role.model.Permission;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -31,7 +32,7 @@ import java.util.List;
 @RequestMapping(value = "/users", produces = MediaType.APPLICATION_JSON_VALUE)
 @RequiredArgsConstructor
 @Tag(name = "Users", description = "Endpoints for managing system users/administrators")
-@PreAuthorize("hasAnyRole(T(com.markokosic.minicrm.modules.role.dto.Roles).ADMIN.name(), T(com.markokosic.minicrm.modules.role.dto.Roles).OWNER.name())")
+@RequiresPermission(Permission.USER_READ)
 public class UserController {
 
     private final UserService userService;
@@ -43,6 +44,7 @@ public class UserController {
     @ApiResponse(responseCode = "400", description = "Invalid request payload", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "409", description = "Email already exists", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "403", description = "Forbidden - requires ADMIN or OWNER role", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    @RequiresPermission(Permission.USER_WRITE)
     public ResponseEntity<ApiResponseDTO<CreateUserResponseDTO>> createUser(@Valid @RequestBody CreateUserRequestDTO request) {
         CreateUserResponseDTO user = userService.createUser(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(new ApiResponseDTO<>(true, user, i18n.getMessage("success.added")));
@@ -75,6 +77,7 @@ public class UserController {
     @ApiResponse(responseCode = "400", description = "Invalid request payload or role assignment", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "404", description = "User not found", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "403", description = "Forbidden - requires ADMIN or OWNER role", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    @RequiresPermission(Permission.USER_WRITE)
     public ResponseEntity<ApiResponseDTO<UserResponseDTO>> updateUser(@PathVariable Long id, @Valid @RequestBody UpdateUserRequestDTO request) {
         UserResponseDTO user = userService.updateUser(id, request);
         return ResponseEntity.ok(new ApiResponseDTO<>(true, user, i18n.getMessage("success.updated")));
@@ -86,6 +89,7 @@ public class UserController {
     @ApiResponse(responseCode = "404", description = "User not found", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "401", description = "Unauthorized", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "403", description = "Forbidden - requires ADMIN or OWNER role", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    @RequiresPermission(Permission.USER_WRITE)
     public ResponseEntity<Void> deleteUser(@PathVariable Long id) {
         userService.deleteUser(id);
         return ResponseEntity.noContent().build();

@@ -22,7 +22,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
+import com.markokosic.minicrm.modules.role.RequiresPermission;
+import com.markokosic.minicrm.modules.role.model.Permission;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -39,7 +40,7 @@ public class CarController {
     @GetMapping("/select")
     @Operation(summary = "Get all active cars for selection", description = "Fetches a lightweight list of active cars for selection dropdowns.")
     @ApiResponse(responseCode = "200", description = "Cars list retrieved successfully")
-    @PreAuthorize("hasAnyRole(T(com.markokosic.minicrm.modules.role.dto.Roles).DRIVER.name(), T(com.markokosic.minicrm.modules.role.dto.Roles).ADMIN.name(), T(com.markokosic.minicrm.modules.role.dto.Roles).OWNER.name())")
+    @RequiresPermission(Permission.CAR_LOOKUP)
     public ResponseEntity<ApiResponseDTO<List<CarSummaryDTO>>> getCarsForSelect() {
         List<CarSummaryDTO> cars = carService.getCarsForSelect();
         return ResponseEntity.ok(new ApiResponseDTO<>(true, cars, i18n.getMessage("success.fetched")));
@@ -50,7 +51,7 @@ public class CarController {
     @ApiResponse(responseCode = "201", description = "Car created successfully")
     @ApiResponse(responseCode = "400", description = "Invalid request data", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "401", description = "Unauthorized - Access token missing or invalid", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
-    @PreAuthorize("hasAnyRole(T(com.markokosic.minicrm.modules.role.dto.Roles).ADMIN.name(), T(com.markokosic.minicrm.modules.role.dto.Roles).OWNER.name())")
+    @RequiresPermission(Permission.CAR_WRITE)
     public ResponseEntity<ApiResponseDTO<CarResponseDTO>> createCar(@Valid @RequestBody CreateCarRequestDTO request) {
         CarResponseDTO newCar = carService.createCar(request);
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -62,7 +63,7 @@ public class CarController {
     @ApiResponse(responseCode = "200", description = "Car details fetched successfully")
     @ApiResponse(responseCode = "404", description = "Car not found", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "401", description = "Unauthorized", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
-    @PreAuthorize("hasAnyRole(T(com.markokosic.minicrm.modules.role.dto.Roles).ADMIN.name(), T(com.markokosic.minicrm.modules.role.dto.Roles).OWNER.name())")
+    @RequiresPermission(Permission.CAR_READ)
     public ResponseEntity<ApiResponseDTO<CarResponseDTO>> getCar(@PathVariable Long id) {
         CarResponseDTO car = carService.getCarById(id);
         return ResponseEntity.status(HttpStatus.OK)
@@ -73,7 +74,7 @@ public class CarController {
     @Operation(summary = "Get all cars", description = "Retrieves a paginated list of all cars for the current tenant.")
     @ApiResponse(responseCode = "200", description = "Cars list retrieved successfully")
     @ApiResponse(responseCode = "401", description = "Unauthorized", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
-    @PreAuthorize("hasAnyRole(T(com.markokosic.minicrm.modules.role.dto.Roles).ADMIN.name(), T(com.markokosic.minicrm.modules.role.dto.Roles).OWNER.name())")
+    @RequiresPermission(Permission.CAR_READ)
     public ResponseEntity<ApiResponseDTO<PageResponseDTO<CarResponseDTO>>> getAllCars(
             @ParameterObject @PageableDefault(sort = {"licensePlate", "id"}, direction = Sort.Direction.ASC) Pageable pageable) {
         PageResponseDTO<CarResponseDTO> cars = carService.getAllCars(pageable);
@@ -87,7 +88,7 @@ public class CarController {
     @ApiResponse(responseCode = "400", description = "Invalid update payload", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "404", description = "Car not found", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "401", description = "Unauthorized", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
-    @PreAuthorize("hasAnyRole(T(com.markokosic.minicrm.modules.role.dto.Roles).ADMIN.name(), T(com.markokosic.minicrm.modules.role.dto.Roles).OWNER.name())")
+    @RequiresPermission(Permission.CAR_WRITE)
     public ResponseEntity<ApiResponseDTO<CarResponseDTO>> updateCar(
             @PathVariable Long id,
             @Valid @RequestBody UpdateCarRequestDTO request) {
@@ -101,7 +102,7 @@ public class CarController {
     @ApiResponse(responseCode = "204", description = "Car deleted successfully")
     @ApiResponse(responseCode = "404", description = "Car not found", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "401", description = "Unauthorized", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
-    @PreAuthorize("hasAnyRole(T(com.markokosic.minicrm.modules.role.dto.Roles).ADMIN.name(), T(com.markokosic.minicrm.modules.role.dto.Roles).OWNER.name())")
+    @RequiresPermission(Permission.CAR_WRITE)
     public ResponseEntity<Void> deleteCar(@PathVariable Long id) {
         carService.deleteCar(id);
         return ResponseEntity.noContent().build();

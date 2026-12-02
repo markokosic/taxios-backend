@@ -43,7 +43,7 @@ class CarControllerTest {
     private I18nService i18n;
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(authorities = "CAR_WRITE")
     void createCar_Success() throws Exception {
         CreateCarRequestDTO requestDTO = new CreateCarRequestDTO("M-AB1234", "Prius", "Toyota", "120");
         CarResponseDTO responseDTO = new CarResponseDTO(1L, "M-AB1234", "Prius", "Toyota", "120", CarStatus.ACTIVE, null, null);
@@ -60,7 +60,7 @@ class CarControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(authorities = "CAR_READ")
     void getCar_Success() throws Exception {
         CarResponseDTO responseDTO = new CarResponseDTO(1L, "M-AB1234", "Prius", "Toyota", "120", CarStatus.ACTIVE, null, null);
 
@@ -74,7 +74,7 @@ class CarControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(authorities = "CAR_READ")
     void getAllCars_Success() throws Exception {
         CarResponseDTO responseDTO = new CarResponseDTO(1L, "M-AB1234", "Prius", "Toyota", "120", CarStatus.ACTIVE, null, null);
         PageResponseDTO<CarResponseDTO> pageResponse = new PageResponseDTO<>(List.of(responseDTO), 1, 10, 1L, 1, true, true);
@@ -89,7 +89,7 @@ class CarControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(authorities = "CAR_WRITE")
     void updateCar_Success() throws Exception {
         UpdateCarRequestDTO requestDTO = new UpdateCarRequestDTO("M-AB9999", "Prius", "Toyota", "120");
         CarResponseDTO responseDTO = new CarResponseDTO(1L, "M-AB9999", "Prius", "Toyota", "120", CarStatus.ACTIVE, null, null);
@@ -106,7 +106,7 @@ class CarControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(authorities = "CAR_WRITE")
     void deleteCar_Success() throws Exception {
         doNothing().when(carService).deleteCar(1L);
         when(i18n.getMessage("success.deleted")).thenReturn("Car deleted");
@@ -123,7 +123,7 @@ class CarControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "DRIVER")
+    @WithMockUser(authorities = "CAR_LOOKUP")
     void getCarsForSelect_Success_WhenDriverRole() throws Exception {
         var summaryDTO = new com.markokosic.minicrm.modules.car.dto.response.CarSummaryDTO(1L, "M-AB1234", "Toyota", "Prius");
         when(carService.getCarsForSelect()).thenReturn(List.of(summaryDTO));
@@ -136,7 +136,7 @@ class CarControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "DRIVER")
+    @WithMockUser(authorities = "CAR_LOOKUP")
     void deleteCar_Forbidden_WhenDriverRole() throws Exception {
         mockMvc.perform(delete("/api/cars/1"))
                 .andExpect(status().isForbidden());

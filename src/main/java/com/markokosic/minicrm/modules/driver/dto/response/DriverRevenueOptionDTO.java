@@ -9,5 +9,5 @@ public record DriverRevenueOptionDTO(
 		Long flatRateTypeId,
 		String label,
 		BigDecimal defaultPrice,
-		BigDecimal driverFlatRatePayoutPerShift
+		BigDecimal driverSharePercentage
 ) {}

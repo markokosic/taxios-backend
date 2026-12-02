@@ -1,6 +1,6 @@
 package com.markokosic.minicrm.modules.auth.service;
 
-import com.markokosic.minicrm.modules.role.dto.Roles;
+import com.markokosic.minicrm.modules.role.model.Roles;
 import com.markokosic.minicrm.modules.user.User;
 import com.markokosic.minicrm.modules.user.UserRepository;
 import io.jsonwebtoken.Claims;

@@ -4,6 +4,7 @@ import com.markokosic.minicrm.exception.BadRequestException;
 import com.markokosic.minicrm.modules.driver.model.Driver;
 import com.markokosic.minicrm.modules.driver.model.DriverRemunerationConfig;
 import com.markokosic.minicrm.modules.remuneration.IRemunerationCalculator;
+import com.markokosic.minicrm.modules.remuneration.RemunerationModelRules;
 import com.markokosic.minicrm.modules.remuneration.RemunerationModelType;
 import com.markokosic.minicrm.modules.remuneration.RemunerationSplit;
 import com.markokosic.minicrm.modules.shift.ShiftSettlementMapper;
@@ -16,7 +17,9 @@ import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 
 import static java.util.stream.Collectors.groupingBy;
 
@@ -40,26 +43,29 @@ public class ShiftSettlementCalculator {
 		List<ShiftRevenueEntry> entries = shift.getRevenues() != null ? shift.getRevenues() : List.of();
 
 		// 1. Calculate base remuneration for all entries (grouped by config)
-		var entriesByConfig = entries.stream()
+		Map<Optional<DriverRemunerationConfig>, List<ShiftRevenueEntry>> entriesByConfig = entries.stream()
 				.filter(e -> e.getRevenue() != null)
-				.collect(groupingBy(e -> {
-					DriverRemunerationConfig c = shift.getAppliedConfigForEntry(e.getEntryCategory(), e.getFlatRateType());
-					if (c == null) throw new BadRequestException("domain.shift.missing_config_for_" + e.getEntryCategory().name().toLowerCase() + "_entry");
-					return c;
-				}));
+				.collect(groupingBy(e -> shift.getAppliedConfigForEntry(e.getEntryCategory(), e.getFlatRateType())));
+
+		for (DriverRemunerationConfig config : shift.getAppliedRemunerationConfigs()) {
+			DriverRemunerationConfig unproxied = (DriverRemunerationConfig) org.hibernate.Hibernate.unproxy(config);
+			if (RemunerationModelRules.isBase(unproxied.getType())) {
+				entriesByConfig.putIfAbsent(Optional.of(unproxied), List.of());
+			}
+		}
 
 		for (var entry : entriesByConfig.entrySet()) {
-			DriverRemunerationConfig config = entry.getKey();
-
 			BigDecimal sumRevenue = entry.getValue().stream()
 					.map(ShiftRevenueEntry::getRevenue)
 					.reduce(BigDecimal.ZERO, BigDecimal::add);
 
 			totalRevenue = totalRevenue.add(sumRevenue);
 
-			IRemunerationCalculator calculator = getCalculatorForType(config.getType());
-			RemunerationSplit split = calculator.calculateRemuneration(sumRevenue, config);
-			
+			// no config claims this revenue: it stays with the company in full
+			RemunerationSplit split = entry.getKey().isPresent()
+					? getCalculatorForType(entry.getKey().get().getType()).calculateRemuneration(sumRevenue, entry.getKey().get())
+					: new RemunerationSplit(sumRevenue, BigDecimal.ZERO);
+
 			totalDriverRemuneration = totalDriverRemuneration.add(split.driverRemuneration()).setScale(2, java.math.RoundingMode.HALF_UP);
 			totalCompanyRemuneration = totalCompanyRemuneration.add(split.companyRemuneration()).setScale(2, java.math.RoundingMode.HALF_UP);
 		}
