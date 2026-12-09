@@ -51,9 +51,16 @@ class PermissionUsageTest {
 	}
 
 	@Test
-	void ownerAndAdminGetAllPermissions() {
-		assertThat(rolePermissions.forRole(Roles.OWNER)).isEqualTo(EnumSet.allOf(Permission.class));
-		assertThat(rolePermissions.forRole(Roles.ADMIN)).isEqualTo(EnumSet.allOf(Permission.class));
+	void ownerAndAdminGetAllPermissionsExceptDriverSelfService() {
+		EnumSet<Permission> expected = EnumSet.allOf(Permission.class);
+		expected.removeAll(EnumSet.of(
+				Permission.SHIFT_OWN_READ,
+				Permission.SHIFT_OWN_WRITE,
+				Permission.FUEL_STATION_READ
+		));
+
+		assertThat(rolePermissions.forRole(Roles.OWNER)).isEqualTo(expected);
+		assertThat(rolePermissions.forRole(Roles.ADMIN)).isEqualTo(expected);
 	}
 
 	@Test

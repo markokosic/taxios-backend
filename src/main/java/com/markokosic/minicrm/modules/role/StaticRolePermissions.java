@@ -19,9 +19,13 @@ import static com.markokosic.minicrm.modules.role.model.Permission.*;
 @Component
 public class StaticRolePermissions implements RolePermissions {
 
+	/** Self-service permissions that only make sense for drivers (own shifts, fuel stations). */
+	private static final Set<Permission> DRIVER_SELF_SERVICE = Collections.unmodifiableSet(
+			EnumSet.of(SHIFT_OWN_READ, SHIFT_OWN_WRITE, FUEL_STATION_READ));
+
 	private static final Map<Roles, Set<Permission>> PERMISSIONS = new EnumMap<>(Map.of(
-			Roles.OWNER, EnumSet.allOf(Permission.class),
-			Roles.ADMIN, EnumSet.allOf(Permission.class),
+			Roles.OWNER, management(),
+			Roles.ADMIN, management(),
 			Roles.DRIVER, EnumSet.of(
 					CAR_LOOKUP,
 					DRIVER_OWN_READ,
@@ -31,6 +35,12 @@ public class StaticRolePermissions implements RolePermissions {
 			),
 			Roles.BACKOFFICE, EnumSet.noneOf(Permission.class)
 	));
+
+	private static Set<Permission> management() {
+		Set<Permission> permissions = EnumSet.allOf(Permission.class);
+		permissions.removeAll(DRIVER_SELF_SERVICE);
+		return permissions;
+	}
 
 	@Override
 	public Set<Permission> of(User user) {
