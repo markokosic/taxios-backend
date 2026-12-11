@@ -8,6 +8,7 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -72,5 +73,16 @@ public class ReportController {
 		DashboardReportDTO dashboardReport = reportService.generateDashboardReport(year, month);
 		return ResponseEntity.status(HttpStatus.OK).body(new ApiResponseDTO<>(true, dashboardReport, i18n.getMessage("success.fetched")));
 	}
+
+	//Alles drüber ist alt und wird gelöscht
+//
+//	@GetMapping("/query")
+//	@Operation(summary = "Query for reporting tool", description = "Fetches analytics for reporting & dashboard with matrics, filters and dimensions")
+//	@ApiResponse(responseCode = "200", description = "Query fetched successfully")
+//	@ApiResponse(responseCode = "401", description = "Unauthorized", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+//	public ResponseEntity<ApiResponseDTO<ReportResultDTO>> getQuery(@Valid ReportQueryRequest request) {
+//		ReportResult result = reportQueryService.run(request.toQuery());
+//		return ResponseEntity.ok(new ApiResponseDTO<>(true, result, i18n.getMessage("success.fetched")));
+//	}
 
 }
