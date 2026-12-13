@@ -8,8 +8,7 @@ import com.markokosic.minicrm.modules.driver.model.DriverStatus;
 import com.markokosic.minicrm.modules.driver.model.PercentageShareRemunerationConfig;
 import com.markokosic.minicrm.modules.driver.repository.DriverRepository;
 import com.markokosic.minicrm.modules.shift.model.Shift;
-import com.markokosic.minicrm.modules.shift.model.ShiftEntryCategory;
-import com.markokosic.minicrm.modules.shift.model.ShiftRevenueEntry;
+import com.markokosic.minicrm.modules.shift.model.ShiftTrip;
 import com.markokosic.minicrm.modules.shift.model.ShiftStatus;
 import com.markokosic.minicrm.modules.shift.repository.ShiftRepository;
 import com.markokosic.minicrm.modules.shift.service.ShiftService;
@@ -106,10 +105,9 @@ public class ShiftIntegrationTest {
         shift.setShiftEnd(LocalDateTime.now());
         shift.setStatus(ShiftStatus.APPROVED);
 
-        ShiftRevenueEntry entry = new ShiftRevenueEntry();
-        entry.setEntryCategory(ShiftEntryCategory.REGULAR);
-        entry.setRevenue(new BigDecimal("200.00"));
-        shift.addRevenueEntry(entry);
+        ShiftTrip trip = new ShiftTrip();
+        trip.setRevenue(new BigDecimal("200.00"));
+        shift.addTrip(trip);
 
         shift = shiftRepository.save(shift);
         assertNotNull(shift.getId());
@@ -122,14 +120,14 @@ public class ShiftIntegrationTest {
         Shift fetchedShift = page.getContent().get(0);
         assertEquals(driver.getId(), fetchedShift.getDriver().getId());
         assertEquals(car.getId(), fetchedShift.getCar().getId());
-        assertEquals(1, fetchedShift.getRevenues().size());
-        assertEquals(new BigDecimal("200.00"), fetchedShift.getRevenues().get(0).getRevenue());
+        assertEquals(1, fetchedShift.getTrips().size());
+        assertEquals(new BigDecimal("200.00"), fetchedShift.getTrips().get(0).getRevenue());
 
         // Test shiftService.getAllShifts
         var serviceResult = shiftService.getAllShifts(null, null, null, null, PageRequest.of(0, 10));
         assertNotNull(serviceResult);
         assertEquals(1, serviceResult.getTotalElements());
         assertEquals(1, serviceResult.getContent().size());
-        assertEquals(new BigDecimal("200.00"), serviceResult.getContent().get(0).revenues().get(0).revenue());
+        assertEquals(new BigDecimal("200.00"), serviceResult.getContent().get(0).trips().get(0).revenue());
     }
 }

@@ -3,7 +3,6 @@ package com.markokosic.minicrm.modules.remuneration;
 import com.markokosic.minicrm.exception.BadRequestException;
 import com.markokosic.minicrm.modules.driver.model.WeeklyFixedRateRemunerationConfig;
 import com.markokosic.minicrm.modules.shift.model.Shift;
-import com.markokosic.minicrm.modules.shift.model.ShiftRevenueEntry;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;

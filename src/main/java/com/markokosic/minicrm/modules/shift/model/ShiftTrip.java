@@ -1,6 +1,5 @@
 package com.markokosic.minicrm.modules.shift.model;
 
-import com.markokosic.minicrm.modules.driver.model.DriverRemunerationConfig;
 import com.markokosic.minicrm.modules.flatratetype.model.FlatRateType;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -10,12 +9,13 @@ import org.hibernate.annotations.TenantId;
 
 import java.math.BigDecimal;
 
+/** One trip of a shift. A trip with a flat rate type is a flat rate trip, otherwise a taximeter trip. */
 @Entity
 @Getter
 @Setter
 @NoArgsConstructor
-@Table(name = "shift_revenue_entries")
-public class ShiftRevenueEntry {
+@Table(name = "shift_trips")
+public class ShiftTrip {
 
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -33,16 +33,11 @@ public class ShiftRevenueEntry {
 	@JoinColumn(name = "flat_rate_type_id")
 	private FlatRateType flatRateType;
 
-	@Enumerated(EnumType.STRING)
-	@Column(name = "entry_category", nullable = false)
-	private ShiftEntryCategory entryCategory = ShiftEntryCategory.REGULAR;
-
+	/** For a flat rate trip, the price valid when the trip was recorded. */
 	@Column(name = "revenue", nullable = false, precision = 19, scale = 2)
 	private BigDecimal revenue;
 
-	@Column(name = "trip_count")
-	private Long tripCount;
-
-	@Column(name = "price_per_trip", precision = 19, scale = 2)
-	private BigDecimal pricePerTrip;
+	public boolean isFlatRate() {
+		return flatRateType != null;
+	}
 }

@@ -1,7 +1,6 @@
 package com.markokosic.minicrm.modules.shift.repository;
 
 import com.markokosic.minicrm.modules.remuneration.RemunerationModelType;
-import com.markokosic.minicrm.modules.shift.model.ShiftEntryCategory;
 import com.markokosic.minicrm.modules.shift.model.ShiftSettlement;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -21,13 +20,9 @@ public interface ShiftSettlementRepository extends JpaRepository<ShiftSettlement
         AND s.status = 'APPROVED'
         AND (:driverId IS NULL OR d.id = :driverId)
         AND (:carId IS NULL OR c.id = :carId)
-        AND (:entryCategory IS NULL OR EXISTS (
-            SELECT 1 FROM ShiftRevenueEntry e
-            WHERE e.shift = s AND e.entryCategory = :entryCategory AND e.revenue > 0
-        ))
         AND (:flatRateTypeId IS NULL OR EXISTS (
-            SELECT 1 FROM ShiftRevenueEntry e JOIN e.flatRateType f
-            WHERE e.shift = s AND e.revenue > 0
+            SELECT 1 FROM ShiftTrip t JOIN t.flatRateType f
+            WHERE t.shift = s
             AND f.flatRateCode = (SELECT selected.flatRateCode FROM FlatRateType selected WHERE selected.id = :flatRateTypeId)
         ))
         AND (:remunerationModel IS NULL OR EXISTS (
@@ -42,7 +37,6 @@ public interface ShiftSettlementRepository extends JpaRepository<ShiftSettlement
             @Param("driverId") Long driverId,
             @Param("carId") Long carId,
             @Param("flatRateTypeId") Long flatRateTypeId,
-            @Param("entryCategory") ShiftEntryCategory entryCategory,
             @Param("remunerationModel") RemunerationModelType remunerationModel
     );
 }

@@ -24,7 +24,6 @@ import com.markokosic.minicrm.modules.flatratetype.model.FlatRateTypeStatus;
 import com.markokosic.minicrm.modules.flatratetype.repository.FlatRateTypeRepository;
 import com.markokosic.minicrm.exception.BadRequestException;
 import com.markokosic.minicrm.exception.ResourceNotFoundException;
-import com.markokosic.minicrm.modules.shift.model.ShiftEntryCategory;
 import com.markokosic.minicrm.modules.user.User;
 import com.markokosic.minicrm.modules.user.UserRepository;
 import com.markokosic.minicrm.modules.user.UserService;
@@ -142,7 +141,7 @@ public class DriverService {
 				.anyMatch(c -> RemunerationModelRules.isBase(c.getType()));
 		if (hasRegular || activeConfigs.isEmpty()) {
 			options.add(new DriverRevenueOptionDTO(
-					ShiftEntryCategory.REGULAR, null, "Regular Fare (Taxameter)", null, null
+					null, "Regular Fare (Taxameter)", null, null
 			));
 		}
 
@@ -152,21 +151,12 @@ public class DriverService {
 			if (!driver.isFlatRateTypeAllowed(fr)) {
 				continue;
 			}
-			BigDecimal driverSharePercentage = driver.getRemunerationConfigForEntry(ShiftEntryCategory.FLAT_RATE, fr)
+			BigDecimal driverSharePercentage = driver.getRemunerationConfigForFlatRate(fr)
 					.filter(FlatRatePercentageRemunerationConfig.class::isInstance)
 					.map(c -> ((FlatRatePercentageRemunerationConfig) c).getDriverSharePercentage())
 					.orElse(null);
 			options.add(new DriverRevenueOptionDTO(
-					ShiftEntryCategory.FLAT_RATE, fr.getId(), fr.getName(), fr.getDefaultPrice(), driverSharePercentage
-			));
-		}
-
-		// 3. Weekly Rent option
-		boolean hasWeekly = activeConfigs.stream()
-				.anyMatch(c -> c.getType() == RemunerationModelType.WEEKLY_FIXED_RATE);
-		if (hasWeekly) {
-			options.add(new DriverRevenueOptionDTO(
-					ShiftEntryCategory.WEEKLY, null, "Weekly Fixed Fee / Rental", null, null
+					fr.getId(), fr.getName(), fr.getDefaultPrice(), driverSharePercentage
 			));
 		}
 

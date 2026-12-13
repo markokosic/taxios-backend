@@ -4,7 +4,6 @@ import com.markokosic.minicrm.modules.driver.model.DriverRemunerationConfig;
 import com.markokosic.minicrm.modules.driver.model.FlatRatePercentageRemunerationConfig;
 import com.markokosic.minicrm.modules.driver.model.FlatRateRemunerationConfig;
 import com.markokosic.minicrm.modules.flatratetype.model.FlatRateType;
-import com.markokosic.minicrm.modules.shift.model.ShiftEntryCategory;
 import org.hibernate.Hibernate;
 
 import java.util.List;
@@ -12,7 +11,7 @@ import java.util.Optional;
 import java.util.function.Predicate;
 
 /**
- * Decides which remuneration config applies to a revenue entry.
+ * Decides which remuneration config applies to a trip.
  * An empty result means that no config claims the revenue, so it goes to the company in full.
  */
 public final class RemunerationConfigResolver {
@@ -22,7 +21,7 @@ public final class RemunerationConfigResolver {
 
 	public static Optional<DriverRemunerationConfig> resolve(
 			List<DriverRemunerationConfig> configs,
-			ShiftEntryCategory category,
+			boolean flatRate,
 			FlatRateType flatRateType
 	) {
 		List<DriverRemunerationConfig> candidates = configs.stream()
@@ -30,12 +29,11 @@ public final class RemunerationConfigResolver {
 				.map(DriverRemunerationConfig.class::cast)
 				.toList();
 
-		return switch (category) {
-			case REGULAR -> firstOfType(candidates, RemunerationModelType.PERCENTAGE_SHARE)
-					.or(() -> firstOfType(candidates, RemunerationModelType.WEEKLY_FIXED_RATE));
-			case WEEKLY -> firstOfType(candidates, RemunerationModelType.WEEKLY_FIXED_RATE);
-			case FLAT_RATE -> resolveFlatRate(candidates, flatRateType);
-		};
+		if (flatRate) {
+			return resolveFlatRate(candidates, flatRateType);
+		}
+		return firstOfType(candidates, RemunerationModelType.PERCENTAGE_SHARE)
+				.or(() -> firstOfType(candidates, RemunerationModelType.WEEKLY_FIXED_RATE));
 	}
 
 	private static Optional<DriverRemunerationConfig> resolveFlatRate(List<DriverRemunerationConfig> candidates, FlatRateType flatRateType) {

@@ -4,7 +4,6 @@ import com.markokosic.minicrm.modules.driver.dto.request.CreateRemunerationReque
 import com.markokosic.minicrm.modules.remuneration.RemunerationConfigResolver;
 import com.markokosic.minicrm.modules.remuneration.RemunerationModelType;
 import com.markokosic.minicrm.modules.flatratetype.model.FlatRateType;
-import com.markokosic.minicrm.modules.shift.model.ShiftEntryCategory;
 import com.markokosic.minicrm.modules.user.User;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
@@ -165,8 +164,8 @@ public class Driver {
 				.findFirst();
 	}
 
-	public Optional<DriverRemunerationConfig> getRemunerationConfigForEntry(ShiftEntryCategory category, FlatRateType flatRateType) {
-		return RemunerationConfigResolver.resolve(getActiveRemunerationConfigs(), category, flatRateType);
+	public Optional<DriverRemunerationConfig> getRemunerationConfigForFlatRate(FlatRateType flatRateType) {
+		return RemunerationConfigResolver.resolve(getActiveRemunerationConfigs(), true, flatRateType);
 	}
 
 	public boolean isFlatRateTypeAllowed(FlatRateType flatRateType) {

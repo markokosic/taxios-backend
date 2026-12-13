@@ -16,7 +16,6 @@ import com.markokosic.minicrm.modules.role.StaticRolePermissions;
 import com.markokosic.minicrm.modules.user.dto.response.CreateUserResponseDTO;
 import com.markokosic.minicrm.modules.auth.model.UserPrincipal;
 import com.markokosic.minicrm.modules.driver.dto.response.DriverRevenueOptionDTO;
-import com.markokosic.minicrm.modules.shift.model.ShiftEntryCategory;
 import com.markokosic.minicrm.modules.user.User;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -230,7 +229,7 @@ class DriverControllerTest {
         UserPrincipal principal = new UserPrincipal(driverUser, new StaticRolePermissions().of(driverUser));
 
         List<DriverRevenueOptionDTO> options = List.of(
-                new DriverRevenueOptionDTO(ShiftEntryCategory.REGULAR, null, "Regular Fare (Taxameter)", null, null)
+                new DriverRevenueOptionDTO(null, "Regular Fare (Taxameter)", null, null)
         );
 
         when(driverService.getMyRevenueOptions(5L)).thenReturn(options);
@@ -239,7 +238,7 @@ class DriverControllerTest {
         mockMvc.perform(get("/api/drivers/my/revenue-options").with(user(principal)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.data[0].entryCategory").value("REGULAR"))
+                .andExpect(jsonPath("$.data[0].flatRateTypeId").doesNotExist())
                 .andExpect(jsonPath("$.data[0].label").value("Regular Fare (Taxameter)"));
     }
 }

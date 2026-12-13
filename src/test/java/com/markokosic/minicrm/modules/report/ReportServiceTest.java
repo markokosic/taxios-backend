@@ -80,7 +80,7 @@ class ReportServiceTest {
 
     @Test
     void generateDashboardReport_WithMonth_Success() {
-        when(shiftSettlementRepository.findSettlementsForReport(any(), any(), isNull(), isNull(), isNull(), isNull(), isNull()))
+        when(shiftSettlementRepository.findSettlementsForReport(any(), any(), isNull(), isNull(), isNull(), isNull()))
                 .thenReturn(List.of(settlement1, settlement2));
 
         DashboardReportDTO report = reportService.generateDashboardReport(2025, 5);
@@ -96,7 +96,7 @@ class ReportServiceTest {
 
     @Test
     void generateDashboardReport_WithoutMonth() {
-        when(shiftSettlementRepository.findSettlementsForReport(any(), any(), isNull(), isNull(), isNull(), isNull(), isNull()))
+        when(shiftSettlementRepository.findSettlementsForReport(any(), any(), isNull(), isNull(), isNull(), isNull()))
                 .thenReturn(List.of(settlement1));
 
         DashboardReportDTO report = reportService.generateDashboardReport(2025, null);
@@ -112,7 +112,7 @@ class ReportServiceTest {
     void generateRevenueReport_GroupByNone() {
         LocalDate dateFrom = LocalDate.of(2025, 5, 1);
         LocalDate dateTo = LocalDate.of(2025, 5, 31);
-        when(shiftSettlementRepository.findSettlementsForReport(any(), any(), eq(1L), isNull(), isNull(), isNull(), isNull()))
+        when(shiftSettlementRepository.findSettlementsForReport(any(), any(), eq(1L), isNull(), isNull(), isNull()))
                 .thenReturn(List.of(settlement1, settlement2));
 
         RevenueReportResponseDTO response = reportService.generateRevenueReport(filter(dateFrom, dateTo, 1L), GroupBy.NONE);
@@ -129,7 +129,7 @@ class ReportServiceTest {
     void generateRevenueReport_GroupByDay() {
         LocalDate dateFrom = LocalDate.of(2025, 5, 1);
         LocalDate dateTo = LocalDate.of(2025, 5, 31);
-        when(shiftSettlementRepository.findSettlementsForReport(any(), any(), isNull(), isNull(), isNull(), isNull(), isNull()))
+        when(shiftSettlementRepository.findSettlementsForReport(any(), any(), isNull(), isNull(), isNull(), isNull()))
                 .thenReturn(List.of(settlement1, settlement2));
 
         RevenueReportResponseDTO response = reportService.generateRevenueReport(filter(dateFrom, dateTo, null), GroupBy.DAY);
@@ -143,7 +143,7 @@ class ReportServiceTest {
     void generateRevenueReport_GroupByMonth() {
         LocalDate dateFrom = LocalDate.of(2025, 1, 1);
         LocalDate dateTo = LocalDate.of(2025, 12, 31);
-        when(shiftSettlementRepository.findSettlementsForReport(any(), any(), isNull(), isNull(), isNull(), isNull(), isNull()))
+        when(shiftSettlementRepository.findSettlementsForReport(any(), any(), isNull(), isNull(), isNull(), isNull()))
                 .thenReturn(List.of(settlement1, settlement2));
 
         RevenueReportResponseDTO response = reportService.generateRevenueReport(filter(dateFrom, dateTo, null), GroupBy.MONTH);
@@ -157,7 +157,7 @@ class ReportServiceTest {
     void generateRevenueReport_GroupByYear() {
         LocalDate dateFrom = LocalDate.of(2025, 1, 1);
         LocalDate dateTo = LocalDate.of(2025, 12, 31);
-        when(shiftSettlementRepository.findSettlementsForReport(any(), any(), isNull(), isNull(), isNull(), isNull(), isNull()))
+        when(shiftSettlementRepository.findSettlementsForReport(any(), any(), isNull(), isNull(), isNull(), isNull()))
                 .thenReturn(List.of(settlement1, settlement2));
 
         RevenueReportResponseDTO response = reportService.generateRevenueReport(filter(dateFrom, dateTo, null), GroupBy.YEAR);
@@ -171,7 +171,7 @@ class ReportServiceTest {
     void generateRevenueReport_GroupByDriver() {
         LocalDate dateFrom = LocalDate.of(2025, 1, 1);
         LocalDate dateTo = LocalDate.of(2025, 12, 31);
-        when(shiftSettlementRepository.findSettlementsForReport(any(), any(), isNull(), isNull(), isNull(), isNull(), isNull()))
+        when(shiftSettlementRepository.findSettlementsForReport(any(), any(), isNull(), isNull(), isNull(), isNull()))
                 .thenReturn(List.of(settlement1, settlement2));
 
         RevenueReportResponseDTO response = reportService.generateRevenueReport(filter(dateFrom, dateTo, null), GroupBy.DRIVER);
@@ -185,7 +185,7 @@ class ReportServiceTest {
     void generateRevenueReport_GroupByCar() {
         LocalDate dateFrom = LocalDate.of(2025, 1, 1);
         LocalDate dateTo = LocalDate.of(2025, 12, 31);
-        when(shiftSettlementRepository.findSettlementsForReport(any(), any(), isNull(), isNull(), isNull(), isNull(), isNull()))
+        when(shiftSettlementRepository.findSettlementsForReport(any(), any(), isNull(), isNull(), isNull(), isNull()))
                 .thenReturn(List.of(settlement1, settlement2));
 
         RevenueReportResponseDTO response = reportService.generateRevenueReport(filter(dateFrom, dateTo, null), GroupBy.CAR);
@@ -196,6 +196,6 @@ class ReportServiceTest {
     }
 
     private static RevenueReportFilter filter(LocalDate dateFrom, LocalDate dateTo, Long driverId) {
-        return new RevenueReportFilter(dateFrom, dateTo, driverId, null, null, null, null);
+        return new RevenueReportFilter(dateFrom, dateTo, driverId, null, null, null);
     }
 }

@@ -1,0 +1,136 @@
+databaseChangeLog:
+  # shift_revenue_entries -> shift_trips: one row is one trip.
+  # A trip is a flat rate trip if flat_rate_type_id is set; the number of trips is count(*).
+  # One changeset = one transaction: if any check fails, nothing is changed.
+  - changeSet:
+      id: 19-shift-revenue-entries-to-shift-trips
+      author: mkosic
+      changes:
+        - sql:
+            comment: "Abort if the data does not fit the one-row-per-trip model"
+            splitStatements: false
+            sql: |
+              DO $$
+              DECLARE n bigint;
+              BEGIN
+                SELECT count(*) INTO n FROM shift_revenue_entries WHERE entry_category NOT IN ('REGULAR', 'FLAT_RATE');
+                IF n > 0 THEN RAISE EXCEPTION '19: % entries with a category other than REGULAR/FLAT_RATE', n; END IF;
+
+                SELECT count(*) INTO n FROM shift_revenue_entries WHERE revenue < 0;
+                IF n > 0 THEN RAISE EXCEPTION '19: % entries with negative revenue', n; END IF;
+
+                SELECT count(*) INTO n FROM shift_revenue_entries
+                WHERE entry_category = 'REGULAR' AND (flat_rate_type_id IS NOT NULL OR trip_count IS NOT NULL);
+                IF n > 0 THEN RAISE EXCEPTION '19: % REGULAR entries with a flat rate type or trip count', n; END IF;
+
+                SELECT count(*) INTO n FROM shift_revenue_entries
+                WHERE entry_category = 'FLAT_RATE'
+                  AND (trip_count IS NULL OR trip_count < 1 OR revenue = 0
+                       OR round(revenue / trip_count, 2) * trip_count <> revenue);
+                IF n > 0 THEN RAISE EXCEPTION '19: % FLAT_RATE entries cannot be split into trips of equal price', n; END IF;
+              END $$;
+
+        - sql:
+            comment: "Snapshot per shift to verify the split afterwards"
+            sql: |
+              CREATE TABLE shift_trips_migration_check AS
+              SELECT shift_id,
+                     sum(revenue) AS total_revenue,
+                     coalesce(sum(trip_count) FILTER (WHERE entry_category = 'FLAT_RATE'), 0) AS flat_rate_trips,
+                     count(*) FILTER (WHERE entry_category = 'REGULAR' AND revenue > 0) AS taximeter_trips
+              FROM shift_revenue_entries
+              GROUP BY shift_id;
+
+        - sql:
+            comment: "A taximeter trip without revenue is not a trip"
+            sql: |
+              DELETE FROM shift_revenue_entries WHERE entry_category = 'REGULAR' AND revenue = 0;
+
+        - sql:
+            comment: "Flat rate entries without a type (from migration 07) get the type allowed for their shift whose default price matches the price per trip"
+            splitStatements: false
+            sql: |
+              UPDATE shift_revenue_entries e
+              SET flat_rate_type_id = m.flat_rate_type_id
+              FROM (
+                  SELECT u.id, min(a.flat_rate_type_id) AS flat_rate_type_id, count(*) AS candidates
+                  FROM shift_revenue_entries u
+                  JOIN shift_allowed_flat_rate_types a ON a.shift_id = u.shift_id
+                  JOIN flat_rate_types f ON f.id = a.flat_rate_type_id
+                  WHERE u.entry_category = 'FLAT_RATE'
+                    AND u.flat_rate_type_id IS NULL
+                    AND f.default_price = u.revenue / u.trip_count
+                  GROUP BY u.id
+              ) m
+              WHERE e.id = m.id AND m.candidates = 1;
+
+              DO $$
+              DECLARE n bigint;
+              BEGIN
+                SELECT count(*) INTO n FROM shift_revenue_entries WHERE entry_category = 'FLAT_RATE' AND flat_rate_type_id IS NULL;
+                IF n > 0 THEN RAISE EXCEPTION '19: % FLAT_RATE entries without a unique matching flat rate type', n; END IF;
+              END $$;
+
+        - sql:
+            comment: "Split each flat rate entry with trip_count = n into n trips; the original row keeps its id"
+            sql: |
+              INSERT INTO shift_revenue_entries (tenant_id, shift_id, flat_rate_type_id, entry_category, revenue, trip_count, price_per_trip)
+              SELECT e.tenant_id, e.shift_id, e.flat_rate_type_id, 'FLAT_RATE', e.revenue / e.trip_count, 1, e.revenue / e.trip_count
+              FROM shift_revenue_entries e
+              CROSS JOIN LATERAL generate_series(2, e.trip_count)
+              WHERE e.entry_category = 'FLAT_RATE' AND e.trip_count > 1;
+
+              UPDATE shift_revenue_entries
+              SET revenue = revenue / trip_count, price_per_trip = revenue / trip_count, trip_count = 1
+              WHERE entry_category = 'FLAT_RATE' AND trip_count > 1;
+
+        - sql:
+            comment: "Verify per shift: same revenue, same number of trips"
+            splitStatements: false
+            sql: |
+              DO $$
+              DECLARE n bigint;
+              BEGIN
+                SELECT count(*) INTO n
+                FROM shift_trips_migration_check c
+                FULL JOIN (
+                    SELECT shift_id,
+                           sum(revenue) AS total_revenue,
+                           count(*) FILTER (WHERE flat_rate_type_id IS NOT NULL) AS flat_rate_trips,
+                           count(*) FILTER (WHERE flat_rate_type_id IS NULL) AS taximeter_trips
+                    FROM shift_revenue_entries
+                    GROUP BY shift_id
+                ) a ON a.shift_id = c.shift_id
+                WHERE coalesce(a.total_revenue, 0) <> coalesce(c.total_revenue, 0)
+                   OR coalesce(a.flat_rate_trips, 0) <> coalesce(c.flat_rate_trips, 0)
+                   OR coalesce(a.taximeter_trips, 0) <> coalesce(c.taximeter_trips, 0);
+                IF n > 0 THEN RAISE EXCEPTION '19: % shifts differ in revenue or trips after the split', n; END IF;
+              END $$;
+
+              DROP TABLE shift_trips_migration_check;
+
+        - dropColumn:
+            tableName: shift_revenue_entries
+            columns:
+              - column:
+                  name: entry_category
+              - column:
+                  name: trip_count
+              - column:
+                  name: price_per_trip
+
+        - sql:
+            comment: "Rename table, constraints, index and identity sequence"
+            sql: |
+              ALTER TABLE shift_revenue_entries RENAME TO shift_trips;
+              ALTER TABLE shift_trips RENAME CONSTRAINT shift_revenue_entries_pkey TO shift_trips_pkey;
+              ALTER TABLE shift_trips RENAME CONSTRAINT fk_shift_revenue_entries_flat_rate_type TO fk_shift_trips_flat_rate_type;
+              ALTER TABLE shift_trips RENAME CONSTRAINT fk_shift_revenue_entries_shift TO fk_shift_trips_shift;
+              ALTER TABLE shift_trips RENAME CONSTRAINT fk_shift_revenue_entries_tenant TO fk_shift_trips_tenant;
+              ALTER INDEX idx_shift_revenue_entries_shift_id RENAME TO idx_shift_trips_shift_id;
+              ALTER SEQUENCE shift_revenue_entries_id_seq RENAME TO shift_trips_id_seq;
+
+        - sql:
+            comment: "Every trip has revenue"
+            sql: |
+              ALTER TABLE shift_trips ADD CONSTRAINT chk_shift_trips_revenue_positive CHECK (revenue > 0);

@@ -9,15 +9,13 @@ import com.markokosic.minicrm.modules.driver.repository.DriverRepository;
 import com.markokosic.minicrm.modules.flatratetype.model.FlatRateType;
 import com.markokosic.minicrm.modules.flatratetype.repository.FlatRateTypeRepository;
 import com.markokosic.minicrm.modules.shift.ShiftMapper;
-import com.markokosic.minicrm.modules.shift.ShiftRevenueEntryMapper;
 import com.markokosic.minicrm.modules.shift.dto.request.CreateMyShiftRequestDTO;
-import com.markokosic.minicrm.modules.shift.dto.request.CreateShiftRevenueEntryRequestDTO;
+import com.markokosic.minicrm.modules.shift.dto.request.CreateShiftTripRequestDTO;
 import com.markokosic.minicrm.modules.shift.dto.request.UpdateShiftRequestDTO;
-import com.markokosic.minicrm.modules.shift.dto.request.UpdateShiftRevenueEntryRequestDTO;
+import com.markokosic.minicrm.modules.shift.dto.request.UpdateShiftTripRequestDTO;
 import com.markokosic.minicrm.modules.shift.dto.response.ShiftResponseDTO;
 import com.markokosic.minicrm.modules.shift.model.Shift;
-import com.markokosic.minicrm.modules.shift.model.ShiftEntryCategory;
-import com.markokosic.minicrm.modules.shift.model.ShiftRevenueEntry;
+import com.markokosic.minicrm.modules.shift.model.ShiftTrip;
 import com.markokosic.minicrm.modules.shift.model.ShiftStatus;
 import com.markokosic.minicrm.modules.shift.repository.ShiftRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -52,8 +50,6 @@ class ShiftServiceTest {
     private ShiftSettlementCalculator shiftSettlementCalculator;
     @Mock
     private ShiftMapper shiftMapper;
-    @Mock
-    private ShiftRevenueEntryMapper shiftRevenueEntryMapper;
 
     @InjectMocks
     private ShiftService shiftService;
@@ -62,8 +58,8 @@ class ShiftServiceTest {
     private Car car;
     private DriverRemunerationConfig config;
     private Shift shift;
-    private ShiftRevenueEntry entry1;
-    private ShiftRevenueEntry entry2;
+    private ShiftTrip entry1;
+    private ShiftTrip entry2;
 
     @BeforeEach
     void setUp() {
@@ -81,22 +77,21 @@ class ShiftServiceTest {
         shift.setOdometerEnd(new BigDecimal("200.00"));
         shift.setShiftStart(LocalDateTime.of(2025, 5, 10, 8, 0));
         shift.setShiftEnd(LocalDateTime.of(2025, 5, 10, 16, 0));
-        shift.setRevenues(new ArrayList<>());
+        shift.setTrips(new ArrayList<>());
         
         lenient().when(config.getType()).thenReturn(com.markokosic.minicrm.modules.remuneration.RemunerationModelType.PERCENTAGE_SHARE);
         shift.getAppliedRemunerationConfigs().add(config);
 
-        entry1 = new ShiftRevenueEntry();
+        entry1 = new ShiftTrip();
         entry1.setId(101L);
-        entry1.setEntryCategory(ShiftEntryCategory.REGULAR);
         entry1.setRevenue(new BigDecimal("150.00"));
-        shift.addRevenueEntry(entry1);
+        shift.addTrip(entry1);
 
-        entry2 = new ShiftRevenueEntry();
+        entry2 = new ShiftTrip();
         entry2.setId(102L);
-        entry2.setEntryCategory(ShiftEntryCategory.FLAT_RATE);
+        entry2.setFlatRateType(new FlatRateType());
         entry2.setRevenue(new BigDecimal("50.00"));
-        shift.addRevenueEntry(entry2);
+        shift.addTrip(entry2);
     }
 
     @Test
@@ -104,22 +99,12 @@ class ShiftServiceTest {
         when(shiftRepository.findById(50L)).thenReturn(Optional.of(shift));
         when(shiftRepository.save(any(Shift.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        ShiftRevenueEntry newlyCreatedEntry = new ShiftRevenueEntry();
-        newlyCreatedEntry.setEntryCategory(ShiftEntryCategory.REGULAR);
-        newlyCreatedEntry.setRevenue(new BigDecimal("80.00"));
-        when(shiftRevenueEntryMapper.toEntity(any(), any(), any(), any(), any(), any()))
-                .thenReturn(newlyCreatedEntry);
-
         // Request:
         // - entry 101 updated to 200.00
         // - entry 102 omitted (should be deleted)
         // - new entry added (id = null) with 80.00
-        UpdateShiftRevenueEntryRequestDTO updateReq1 = new UpdateShiftRevenueEntryRequestDTO(
-                101L, ShiftEntryCategory.REGULAR, null, new BigDecimal("200.00"), null, null
-        );
-        UpdateShiftRevenueEntryRequestDTO newReq = new UpdateShiftRevenueEntryRequestDTO(
-                null, ShiftEntryCategory.REGULAR, null, new BigDecimal("80.00"), null, null
-        );
+        UpdateShiftTripRequestDTO updateReq1 = new UpdateShiftTripRequestDTO(101L, null, new BigDecimal("200.00"));
+        UpdateShiftTripRequestDTO newReq = new UpdateShiftTripRequestDTO(null, null, new BigDecimal("80.00"));
 
         UpdateShiftRequestDTO request = new UpdateShiftRequestDTO(
                 null,
@@ -140,10 +125,10 @@ class ShiftServiceTest {
         assertEquals(LocalDateTime.of(2025, 5, 10, 17, 0), shift.getShiftEnd());
 
         // Verify entries: entry2 (102L) should be removed, entry1 (101L) updated, new entry added
-        assertEquals(2, shift.getRevenues().size());
-        assertTrue(shift.getRevenues().stream().anyMatch(e -> Long.valueOf(101L).equals(e.getId()) && e.getRevenue().compareTo(new BigDecimal("200.00")) == 0));
-        assertTrue(shift.getRevenues().stream().anyMatch(e -> e.getId() == null && e.getRevenue().compareTo(new BigDecimal("80.00")) == 0));
-        assertFalse(shift.getRevenues().stream().anyMatch(e -> Long.valueOf(102L).equals(e.getId())));
+        assertEquals(2, shift.getTrips().size());
+        assertTrue(shift.getTrips().stream().anyMatch(e -> Long.valueOf(101L).equals(e.getId()) && e.getRevenue().compareTo(new BigDecimal("200.00")) == 0));
+        assertTrue(shift.getTrips().stream().anyMatch(e -> e.getId() == null && e.getRevenue().compareTo(new BigDecimal("80.00")) == 0));
+        assertFalse(shift.getTrips().stream().anyMatch(e -> Long.valueOf(102L).equals(e.getId())));
         verify(shiftSettlementCalculator).calculate(eq(shift), isNull());
     }
 
@@ -201,14 +186,11 @@ class ShiftServiceTest {
         when(driverRepository.findById(10L)).thenReturn(Optional.of(driver));
         when(driver.getActiveRemunerationConfigs()).thenReturn(List.of(config));
         when(carRepository.findById(10L)).thenReturn(Optional.of(car));
-        when(shiftRevenueEntryMapper.toEntity(any(), any(), any(), any(), any(), any())).thenReturn(entry1);
         when(shiftMapper.toShiftEntity(any(), eq(driver), eq(car), eq(ShiftStatus.PENDING))).thenReturn(shift);
         when(shiftRepository.save(any())).thenReturn(shift);
         when(shiftMapper.toDto(any())).thenReturn(mock(ShiftResponseDTO.class));
 
-        var revenueEntry = new CreateShiftRevenueEntryRequestDTO(
-                ShiftEntryCategory.REGULAR, null, new BigDecimal("150.00"), null, null
-        );
+        var revenueEntry = new CreateShiftTripRequestDTO(null, new BigDecimal("150.00"));
         var request = new CreateMyShiftRequestDTO(
                 10L, new BigDecimal("100.00"), new BigDecimal("200.00"),
                 LocalDateTime.of(2025, 5, 10, 8, 0), LocalDateTime.of(2025, 5, 10, 16, 0),
@@ -239,9 +221,7 @@ class ShiftServiceTest {
         when(flatRateTypeRepository.findById(7L)).thenReturn(Optional.of(flatRateType));
         when(flatRateTypeRepository.findAllByCurrentIsTrueAndFlatRateCodeIn(any())).thenReturn(List.of());
 
-        var revenueEntry = new CreateShiftRevenueEntryRequestDTO(
-                ShiftEntryCategory.FLAT_RATE, 7L, new BigDecimal("100.00"), null, null
-        );
+        var revenueEntry = new CreateShiftTripRequestDTO(7L, new BigDecimal("100.00"));
         var request = new CreateMyShiftRequestDTO(
                 10L, new BigDecimal("100.00"), new BigDecimal("200.00"),
                 LocalDateTime.of(2025, 5, 10, 8, 0), LocalDateTime.of(2025, 5, 10, 16, 0),
@@ -266,16 +246,13 @@ class ShiftServiceTest {
         when(driverRepository.findById(10L)).thenReturn(Optional.of(driver));
         when(driver.getActiveRemunerationConfigs()).thenReturn(List.of(config));
         when(carRepository.findById(10L)).thenReturn(Optional.of(car));
-        when(shiftRevenueEntryMapper.toEntity(any(), any(), any(), any(), any(), any())).thenReturn(entry1);
         when(shiftMapper.toShiftEntity(any(), eq(driver), eq(car), eq(ShiftStatus.PENDING))).thenReturn(shift);
         when(flatRateTypeRepository.findById(7L)).thenReturn(Optional.of(flatRateType));
         when(flatRateTypeRepository.findAllByCurrentIsTrueAndFlatRateCodeIn(any())).thenReturn(List.of(flatRateType));
         when(shiftRepository.save(any())).thenReturn(shift);
         when(shiftMapper.toDto(any())).thenReturn(mock(ShiftResponseDTO.class));
 
-        var revenueEntry = new CreateShiftRevenueEntryRequestDTO(
-                ShiftEntryCategory.FLAT_RATE, 7L, new BigDecimal("100.00"), null, null
-        );
+        var revenueEntry = new CreateShiftTripRequestDTO(7L, new BigDecimal("100.00"));
         var request = new CreateMyShiftRequestDTO(
                 10L, new BigDecimal("100.00"), new BigDecimal("200.00"),
                 LocalDateTime.of(2025, 5, 10, 8, 0), LocalDateTime.of(2025, 5, 10, 16, 0),
@@ -401,9 +378,7 @@ class ShiftServiceTest {
         flatRateType.setDefaultPrice(new BigDecimal("40.00"));
         entry2.setFlatRateType(flatRateType);
 
-        UpdateShiftRevenueEntryRequestDTO flatRateReq = new UpdateShiftRevenueEntryRequestDTO(
-                102L, ShiftEntryCategory.FLAT_RATE, null, null, 2L, new BigDecimal("999.00")
-        );
+        UpdateShiftTripRequestDTO flatRateReq = new UpdateShiftTripRequestDTO(102L, null, new BigDecimal("999.00"));
 
         UpdateShiftRequestDTO request = new UpdateShiftRequestDTO(
                 null,
@@ -417,10 +392,9 @@ class ShiftServiceTest {
 
         shiftService.updateShift(50L, request);
 
-        assertEquals(1, shift.getRevenues().size());
-        ShiftRevenueEntry updatedFlat = shift.getRevenues().get(0);
-        assertEquals(new BigDecimal("40.00"), updatedFlat.getPricePerTrip());
-        assertEquals(new BigDecimal("80.00"), updatedFlat.getRevenue());
+        assertEquals(1, shift.getTrips().size());
+        ShiftTrip updatedFlat = shift.getTrips().get(0);
+        assertEquals(new BigDecimal("40.00"), updatedFlat.getRevenue());
         verify(shiftSettlementCalculator).calculate(eq(shift), isNull());
     }
 
@@ -429,11 +403,9 @@ class ShiftServiceTest {
         when(shiftRepository.findById(50L)).thenReturn(Optional.of(shift));
         when(shiftRepository.save(any(Shift.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        entry2.setFlatRateType(null); // Custom flat rate without connected FlatRateType
+        // entry2's flat rate type has no default price, so the requested revenue is used
 
-        UpdateShiftRevenueEntryRequestDTO flatRateReq = new UpdateShiftRevenueEntryRequestDTO(
-                102L, ShiftEntryCategory.FLAT_RATE, null, null, 2L, new BigDecimal("25.00")
-        );
+        UpdateShiftTripRequestDTO flatRateReq = new UpdateShiftTripRequestDTO(102L, null, new BigDecimal("25.00"));
 
         UpdateShiftRequestDTO request = new UpdateShiftRequestDTO(
                 null,
@@ -447,10 +419,9 @@ class ShiftServiceTest {
 
         shiftService.updateShift(50L, request);
 
-        assertEquals(1, shift.getRevenues().size());
-        ShiftRevenueEntry updatedFlat = shift.getRevenues().get(0);
-        assertEquals(new BigDecimal("25.00"), updatedFlat.getPricePerTrip());
-        assertEquals(new BigDecimal("50.00"), updatedFlat.getRevenue());
+        assertEquals(1, shift.getTrips().size());
+        ShiftTrip updatedFlat = shift.getTrips().get(0);
+        assertEquals(new BigDecimal("25.00"), updatedFlat.getRevenue());
         verify(shiftSettlementCalculator).calculate(eq(shift), isNull());
     }
 
@@ -462,7 +433,7 @@ class ShiftServiceTest {
         return type;
     }
 
-    private UpdateShiftRequestDTO updateRequestWith(UpdateShiftRevenueEntryRequestDTO... entries) {
+    private UpdateShiftRequestDTO updateRequestWith(UpdateShiftTripRequestDTO... entries) {
         return new UpdateShiftRequestDTO(
                 null,
                 new BigDecimal("100.00"),
@@ -483,20 +454,15 @@ class ShiftServiceTest {
         when(shiftRepository.findById(50L)).thenReturn(Optional.of(shift));
         when(shiftRepository.save(any(Shift.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(flatRateTypeRepository.findById(8L)).thenReturn(Optional.of(currentVersion));
-        when(shiftRevenueEntryMapper.toEntity(any(), any(), any(), any(), any(), any())).thenReturn(new ShiftRevenueEntry());
 
         shiftService.updateShift(50L, updateRequestWith(
-                new UpdateShiftRevenueEntryRequestDTO(null, ShiftEntryCategory.FLAT_RATE, 8L, null, 2L, null)
+                new UpdateShiftTripRequestDTO(null, 8L, null)
         ));
 
-        verify(shiftRevenueEntryMapper).toEntity(
-                eq(shift),
-                same(snapshotVersion),
-                eq(ShiftEntryCategory.FLAT_RATE),
-                eq(new BigDecimal("100.00")),
-                eq(new BigDecimal("50.00")),
-                eq(2L)
-        );
+        assertEquals(1, shift.getTrips().size());
+        ShiftTrip added = shift.getTrips().get(0);
+        assertSame(snapshotVersion, added.getFlatRateType());
+        assertEquals(new BigDecimal("50.00"), added.getRevenue());
         verify(driver, never()).isFlatRateTypeAllowed(any());
     }
 
@@ -511,7 +477,7 @@ class ShiftServiceTest {
 
         var exception = assertThrows(com.markokosic.minicrm.exception.BadRequestException.class,
                 () -> shiftService.updateShift(50L, updateRequestWith(
-                        new UpdateShiftRevenueEntryRequestDTO(null, ShiftEntryCategory.FLAT_RATE, 9L, null, 1L, null)
+                        new UpdateShiftTripRequestDTO(null, 9L, null)
                 )));
 
         assertEquals("domain.shift.flat_rate_type_not_allowed", exception.getMessage());
@@ -535,6 +501,19 @@ class ShiftServiceTest {
                 () -> shiftService.createShift(request));
 
         assertEquals("domain.shift.no_remuneration_config", exception.getMessage());
+        verify(shiftRepository, never()).save(any());
+    }
+
+    @Test
+    void updateShift_addingTaximeterTripWithoutRevenue_IsRejected() {
+        when(shiftRepository.findById(50L)).thenReturn(Optional.of(shift));
+
+        var exception = assertThrows(com.markokosic.minicrm.exception.BadRequestException.class,
+                () -> shiftService.updateShift(50L, updateRequestWith(
+                        new UpdateShiftTripRequestDTO(null, null, null)
+                )));
+
+        assertEquals("domain.shift_trip.revenue_required", exception.getMessage());
         verify(shiftRepository, never()).save(any());
     }
 }

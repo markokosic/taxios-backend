@@ -9,8 +9,7 @@ import com.markokosic.minicrm.modules.remuneration.RemunerationModelType;
 import com.markokosic.minicrm.modules.remuneration.RemunerationSplit;
 import com.markokosic.minicrm.modules.shift.ShiftSettlementMapper;
 import com.markokosic.minicrm.modules.shift.model.Shift;
-import com.markokosic.minicrm.modules.shift.model.ShiftEntryCategory;
-import com.markokosic.minicrm.modules.shift.model.ShiftRevenueEntry;
+import com.markokosic.minicrm.modules.shift.model.ShiftTrip;
 import com.markokosic.minicrm.modules.shift.model.ShiftSettlement;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -40,12 +39,12 @@ public class ShiftSettlementCalculator {
 		BigDecimal totalCompanyRemuneration = BigDecimal.ZERO;
 		BigDecimal totalRevenue = BigDecimal.ZERO;
 
-		List<ShiftRevenueEntry> entries = shift.getRevenues() != null ? shift.getRevenues() : List.of();
+		List<ShiftTrip> trips = shift.getTrips() != null ? shift.getTrips() : List.of();
 
-		// 1. Calculate base remuneration for all entries (grouped by config)
-		Map<Optional<DriverRemunerationConfig>, List<ShiftRevenueEntry>> entriesByConfig = entries.stream()
-				.filter(e -> e.getRevenue() != null)
-				.collect(groupingBy(e -> shift.getAppliedConfigForEntry(e.getEntryCategory(), e.getFlatRateType())));
+		// 1. Calculate base remuneration for all trips (grouped by config)
+		Map<Optional<DriverRemunerationConfig>, List<ShiftTrip>> entriesByConfig = trips.stream()
+				.filter(t -> t.getRevenue() != null)
+				.collect(groupingBy(shift::getAppliedConfigForTrip));
 
 		for (DriverRemunerationConfig config : shift.getAppliedRemunerationConfigs()) {
 			DriverRemunerationConfig unproxied = (DriverRemunerationConfig) org.hibernate.Hibernate.unproxy(config);
@@ -56,7 +55,7 @@ public class ShiftSettlementCalculator {
 
 		for (var entry : entriesByConfig.entrySet()) {
 			BigDecimal sumRevenue = entry.getValue().stream()
-					.map(ShiftRevenueEntry::getRevenue)
+					.map(ShiftTrip::getRevenue)
 					.reduce(BigDecimal.ZERO, BigDecimal::add);
 
 			totalRevenue = totalRevenue.add(sumRevenue);

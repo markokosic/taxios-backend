@@ -51,7 +51,6 @@ import static org.mockito.Mockito.*;
 
 import com.markokosic.minicrm.modules.driver.dto.response.DriverRevenueOptionDTO;
 import com.markokosic.minicrm.modules.flatratetype.repository.FlatRateTypeRepository;
-import com.markokosic.minicrm.modules.shift.model.ShiftEntryCategory;
 import java.util.Optional;
 
 @ExtendWith(MockitoExtension.class)
@@ -468,7 +467,7 @@ public class DriverServiceTest {
 
         assertNotNull(result);
         assertEquals(1, result.size());
-        assertEquals(ShiftEntryCategory.REGULAR, result.get(0).entryCategory());
+        assertNull(result.get(0).flatRateTypeId());
     }
 
     @Test
@@ -501,7 +500,6 @@ public class DriverServiceTest {
         assertNotNull(result);
         assertEquals(1, result.size());
         DriverRevenueOptionDTO option = result.get(0);
-        assertEquals(ShiftEntryCategory.FLAT_RATE, option.entryCategory());
         assertEquals(10L, option.flatRateTypeId());
         assertEquals("Wien -> Airport", option.label());
         assertEquals(new BigDecimal("36.00"), option.defaultPrice());
@@ -592,9 +590,8 @@ public class DriverServiceTest {
         List<DriverRevenueOptionDTO> result = driverService.getMyRevenueOptions(userId);
 
         assertNotNull(result);
-        assertEquals(2, result.size());
-        assertTrue(result.stream().anyMatch(o -> o.entryCategory() == ShiftEntryCategory.REGULAR));
-        assertTrue(result.stream().anyMatch(o -> o.entryCategory() == ShiftEntryCategory.WEEKLY));
+        assertEquals(1, result.size());
+        assertNull(result.get(0).flatRateTypeId());
     }
 
     private CreateDriverRequestDTO requestWith(com.markokosic.minicrm.modules.driver.dto.request.CreateRemunerationRequestDTO... configs) {
@@ -710,8 +707,8 @@ public class DriverServiceTest {
         List<DriverRevenueOptionDTO> result = driverService.getMyRevenueOptions(userId);
 
         assertEquals(2, result.size());
-        assertTrue(result.stream().anyMatch(o -> o.entryCategory() == ShiftEntryCategory.REGULAR));
-        assertTrue(result.stream().anyMatch(o -> o.entryCategory() == ShiftEntryCategory.FLAT_RATE && o.flatRateTypeId().equals(10L)));
+        assertTrue(result.stream().anyMatch(o -> o.flatRateTypeId() == null));
+        assertTrue(result.stream().anyMatch(o -> o.flatRateTypeId() != null && o.flatRateTypeId().equals(10L)));
         assertFalse(result.stream().anyMatch(o -> o.flatRateTypeId() != null && o.flatRateTypeId().equals(11L)));
     }
 }

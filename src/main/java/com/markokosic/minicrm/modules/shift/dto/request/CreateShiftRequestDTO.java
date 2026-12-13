@@ -31,5 +31,5 @@ public record CreateShiftRequestDTO(
 
 		@NotNull
 		@Valid
-		List<CreateShiftRevenueEntryRequestDTO> revenues
+		List<CreateShiftTripRequestDTO> trips
 ) {}

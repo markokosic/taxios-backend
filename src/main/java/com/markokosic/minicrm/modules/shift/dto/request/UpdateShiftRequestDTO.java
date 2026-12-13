@@ -27,5 +27,5 @@ public record UpdateShiftRequestDTO(
 
 		@NotNull
 		@Valid
-		List<UpdateShiftRevenueEntryRequestDTO> revenues
+		List<UpdateShiftTripRequestDTO> trips
 ) {}

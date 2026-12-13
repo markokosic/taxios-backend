@@ -90,9 +90,8 @@ class ShiftControllerTest {
         driverUser.setRoles(com.markokosic.minicrm.modules.role.model.Roles.DRIVER);
         com.markokosic.minicrm.modules.auth.model.UserPrincipal principal = new com.markokosic.minicrm.modules.auth.model.UserPrincipal(driverUser, new com.markokosic.minicrm.modules.role.StaticRolePermissions().of(driverUser));
 
-        var revenueEntry = new com.markokosic.minicrm.modules.shift.dto.request.CreateShiftRevenueEntryRequestDTO(
-                com.markokosic.minicrm.modules.shift.model.ShiftEntryCategory.REGULAR,
-                null, new BigDecimal("100.00"), null, null
+        var revenueEntry = new com.markokosic.minicrm.modules.shift.dto.request.CreateShiftTripRequestDTO(
+                null, new BigDecimal("100.00")
         );
         var requestDTO = new com.markokosic.minicrm.modules.shift.dto.request.CreateMyShiftRequestDTO(
                 1L, new BigDecimal("100.00"), new BigDecimal("200.00"),
@@ -123,9 +122,8 @@ class ShiftControllerTest {
     @Test
     @WithMockUser(authorities = "SHIFT_OWN_WRITE")
     void createShift_Forbidden_WhenDriverRole() throws Exception {
-        var revenueEntry = new com.markokosic.minicrm.modules.shift.dto.request.CreateShiftRevenueEntryRequestDTO(
-                com.markokosic.minicrm.modules.shift.model.ShiftEntryCategory.REGULAR,
-                null, new BigDecimal("100.00"), null, null
+        var revenueEntry = new com.markokosic.minicrm.modules.shift.dto.request.CreateShiftTripRequestDTO(
+                null, new BigDecimal("100.00")
         );
         CreateShiftRequestDTO requestDTO = new CreateShiftRequestDTO(
                 1L, 1L, new BigDecimal("100.00"), new BigDecimal("200.00"),
@@ -180,8 +178,8 @@ class ShiftControllerTest {
         driverUser.setRoles(com.markokosic.minicrm.modules.role.model.Roles.DRIVER);
         com.markokosic.minicrm.modules.auth.model.UserPrincipal principal = new com.markokosic.minicrm.modules.auth.model.UserPrincipal(driverUser, new com.markokosic.minicrm.modules.role.StaticRolePermissions().of(driverUser));
 
-        var updateReq = new com.markokosic.minicrm.modules.shift.dto.request.UpdateShiftRevenueEntryRequestDTO(
-                101L, com.markokosic.minicrm.modules.shift.model.ShiftEntryCategory.REGULAR, null, new BigDecimal("150.00"), null, null
+        var updateReq = new com.markokosic.minicrm.modules.shift.dto.request.UpdateShiftTripRequestDTO(
+                101L, null, new BigDecimal("150.00")
         );
         var requestDTO = new com.markokosic.minicrm.modules.shift.dto.request.UpdateShiftRequestDTO(
                 null,
@@ -205,8 +203,8 @@ class ShiftControllerTest {
     @Test
     @WithMockUser(authorities = "SHIFT_WRITE")
     void updateShift_Success_WhenAdminRole() throws Exception {
-        var updateReq = new com.markokosic.minicrm.modules.shift.dto.request.UpdateShiftRevenueEntryRequestDTO(
-                101L, com.markokosic.minicrm.modules.shift.model.ShiftEntryCategory.REGULAR, null, new BigDecimal("150.00"), null, null
+        var updateReq = new com.markokosic.minicrm.modules.shift.dto.request.UpdateShiftTripRequestDTO(
+                101L, null, new BigDecimal("150.00")
         );
         var requestDTO = new com.markokosic.minicrm.modules.shift.dto.request.UpdateShiftRequestDTO(
                 1L,

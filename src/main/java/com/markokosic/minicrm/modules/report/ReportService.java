@@ -60,7 +60,6 @@ public class ReportService {
                 filter.driverId(),
                 filter.carId(),
                 filter.flatRateTypeId(),
-                filter.entryCategory(),
                 filter.remunerationModel()
         );
     }

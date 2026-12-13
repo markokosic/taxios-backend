@@ -25,7 +25,7 @@ public record ShiftResponseDTO(
 		ShiftStatus status,
 		BigDecimal weeklyDriverRent,
 		ShiftSettlementResponseDTO settlement,
-		List<ShiftRevenueEntryResponseDTO> revenues,
+		List<ShiftTripResponseDTO> trips,
 		List<RemunerationConfigResponseDTO> appliedRemunerationConfigs,
 		List<AllowedFlatRateTypeDTO> allowedFlatRateTypes
 ) {}

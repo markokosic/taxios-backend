@@ -64,7 +64,7 @@ public class Shift {
 
 	@org.hibernate.annotations.BatchSize(size = 25)
 	@OneToMany(mappedBy = "shift", cascade = CascadeType.ALL, orphanRemoval = true)
-	private List<ShiftRevenueEntry> revenues = new ArrayList<>();
+	private List<ShiftTrip> trips = new ArrayList<>();
 
 	@OneToOne(mappedBy = "shift", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
 	private ShiftSettlement settlement;
@@ -95,18 +95,13 @@ public class Shift {
 	}
 
 	/** Empty if no applied config claims the entry, which means the revenue stays with the company. */
-	public java.util.Optional<com.markokosic.minicrm.modules.driver.model.DriverRemunerationConfig> getAppliedConfigForEntry(ShiftEntryCategory category, com.markokosic.minicrm.modules.flatratetype.model.FlatRateType flatRateType) {
-		return com.markokosic.minicrm.modules.remuneration.RemunerationConfigResolver.resolve(this.appliedRemunerationConfigs, category, flatRateType);
+	public Optional<com.markokosic.minicrm.modules.driver.model.DriverRemunerationConfig> getAppliedConfigForTrip(ShiftTrip trip) {
+		return com.markokosic.minicrm.modules.remuneration.RemunerationConfigResolver.resolve(this.appliedRemunerationConfigs, trip.isFlatRate(), trip.getFlatRateType());
 	}
 
-	public void addRevenueEntry(ShiftRevenueEntry entry) {
-		revenues.add(entry);
-		entry.setShift(this);
-	}
-
-	public void removeRevenueEntry(ShiftRevenueEntry entry) {
-		revenues.remove(entry);
-		entry.setShift(null);
+	public void addTrip(ShiftTrip trip) {
+		trips.add(trip);
+		trip.setShift(this);
 	}
 
 	public Duration getShiftDuration() {

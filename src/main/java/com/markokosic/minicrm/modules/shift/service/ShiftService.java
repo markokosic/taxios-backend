@@ -10,20 +10,18 @@ import com.markokosic.minicrm.modules.driver.model.Driver;
 import com.markokosic.minicrm.modules.driver.model.DriverRemunerationConfig;
 import com.markokosic.minicrm.modules.driver.repository.DriverRepository;
 import com.markokosic.minicrm.modules.shift.ShiftMapper;
-import com.markokosic.minicrm.modules.shift.ShiftRevenueEntryMapper;
 import com.markokosic.minicrm.modules.shift.dto.request.CreateMyShiftRequestDTO;
 import com.markokosic.minicrm.modules.shift.dto.request.CreateShiftRequestDTO;
-import com.markokosic.minicrm.modules.shift.dto.request.CreateShiftRevenueEntryRequestDTO;
+import com.markokosic.minicrm.modules.shift.dto.request.CreateShiftTripRequestDTO;
 import com.markokosic.minicrm.modules.shift.dto.request.UpdateShiftRequestDTO;
-import com.markokosic.minicrm.modules.shift.dto.request.UpdateShiftRevenueEntryRequestDTO;
+import com.markokosic.minicrm.modules.shift.dto.request.UpdateShiftTripRequestDTO;
 import com.markokosic.minicrm.modules.shift.dto.response.ShiftResponseDTO;
 import com.markokosic.minicrm.modules.flatratetype.model.FlatRateType;
 import com.markokosic.minicrm.modules.flatratetype.repository.FlatRateTypeRepository;
 import com.markokosic.minicrm.modules.shift.model.Shift;
-import com.markokosic.minicrm.modules.shift.model.ShiftEntryCategory;
-import com.markokosic.minicrm.modules.shift.model.ShiftRevenueEntry;
 import com.markokosic.minicrm.modules.shift.model.ShiftSettlement;
 import com.markokosic.minicrm.modules.shift.model.ShiftStatus;
+import com.markokosic.minicrm.modules.shift.model.ShiftTrip;
 import com.markokosic.minicrm.modules.shift.repository.ShiftRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -51,7 +49,6 @@ public class ShiftService {
 	private final ShiftRepository shiftRepository;
 	private final ShiftSettlementCalculator shiftSettlementCalculator;
 	private final ShiftMapper shiftMapper;
-	private final ShiftRevenueEntryMapper shiftRevenueEntryMapper;
 
 	@Transactional
 	public ShiftResponseDTO createShift(CreateShiftRequestDTO request) {
@@ -81,16 +78,8 @@ public class ShiftService {
 		shift.setAppliedRemunerationConfigs(new ArrayList<>(activeConfigs));
 		shift.setAllowedFlatRateTypes(new ArrayList<>(flatRateTypeRepository.findAllByCurrentIsTrueAndFlatRateCodeIn(driver.getAllowedFlatRateCodes())));
 
-		for (CreateShiftRevenueEntryRequestDTO revenueReq : request.revenues()) {
-			ShiftRevenueEntry entry = buildNewRevenueEntry(
-					shift,
-					revenueReq.entryCategory(),
-					revenueReq.flatRateTypeId(),
-					revenueReq.revenue(),
-					revenueReq.tripCount(),
-					revenueReq.pricePerTrip()
-			);
-			shift.addRevenueEntry(entry);
+		for (CreateShiftTripRequestDTO tripRequest : request.trips()) {
+			shift.addTrip(buildNewTrip(shift, tripRequest.flatRateTypeId(), tripRequest.revenue()));
 		}
 
 		shiftSettlementCalculator.calculate(shift, request.weeklyDriverRent());
@@ -111,7 +100,7 @@ public class ShiftService {
 				.orElseThrow(() -> new ResourceNotFoundException("domain.shift.not_found"));
 
 		updateShiftMetadata(shift, request);
-		syncRevenueEntries(shift, request.revenues());
+		syncTrips(shift, request.trips());
 		shiftSettlementCalculator.calculate(shift, request.weeklyDriverRent());
 
 		Shift saved = shiftRepository.save(shift);
@@ -133,102 +122,59 @@ public class ShiftService {
 		}
 	}
 
-	private void syncRevenueEntries(Shift shift, List<UpdateShiftRevenueEntryRequestDTO> revenueRequests) {
-		deleteRemovedRevenueEntries(shift, revenueRequests);
-		processRevenueEntries(shift, revenueRequests);
-	}
-
-	private void deleteRemovedRevenueEntries(Shift shift, List<UpdateShiftRevenueEntryRequestDTO> revenueRequests) {
-		Set<Long> requestIds = revenueRequests.stream()
-				.map(UpdateShiftRevenueEntryRequestDTO::id)
-				.filter(Objects::nonNull)
-				.collect(Collectors.toSet());
-
-		shift.getRevenues().removeIf(entry -> entry.getId() != null && !requestIds.contains(entry.getId()));
-	}
-
-	private void processRevenueEntries(Shift shift, List<UpdateShiftRevenueEntryRequestDTO> revenueRequests) {
-		for (UpdateShiftRevenueEntryRequestDTO revenueReq : revenueRequests) {
-			if (revenueReq.id() != null) {
-				updateExistingRevenueEntry(shift, revenueReq);
+	private void syncTrips(Shift shift, List<UpdateShiftTripRequestDTO> tripRequests) {
+		deleteRemovedTrips(shift, tripRequests);
+		for (UpdateShiftTripRequestDTO tripRequest : tripRequests) {
+			if (tripRequest.id() != null) {
+				updateExistingTrip(shift, tripRequest);
 			} else {
-				addNewRevenueEntry(shift, revenueReq);
+				shift.addTrip(buildNewTrip(shift, tripRequest.flatRateTypeId(), tripRequest.revenue()));
 			}
 		}
 	}
 
-	private void updateExistingRevenueEntry(Shift shift, UpdateShiftRevenueEntryRequestDTO request) {
-		ShiftRevenueEntry entry = shift.getRevenues().stream()
-				.filter(e -> request.id().equals(e.getId()))
+	private void deleteRemovedTrips(Shift shift, List<UpdateShiftTripRequestDTO> tripRequests) {
+		Set<Long> requestIds = tripRequests.stream()
+				.map(UpdateShiftTripRequestDTO::id)
+				.filter(Objects::nonNull)
+				.collect(Collectors.toSet());
+
+		shift.getTrips().removeIf(trip -> trip.getId() != null && !requestIds.contains(trip.getId()));
+	}
+
+	private void updateExistingTrip(Shift shift, UpdateShiftTripRequestDTO request) {
+		ShiftTrip trip = shift.getTrips().stream()
+				.filter(t -> request.id().equals(t.getId()))
 				.findFirst()
-				.orElseThrow(() -> new ResourceNotFoundException("domain.shift_revenue_entry.not_found"));
+				.orElseThrow(() -> new ResourceNotFoundException("domain.shift_trip.not_found"));
 
-		BigDecimal effectivePricePerTrip = calculateEffectivePricePerTrip(request.pricePerTrip(), entry.getFlatRateType());
-		BigDecimal effectiveRevenue = calculateEffectiveRevenue(request.revenue(), request.tripCount(), effectivePricePerTrip);
-
-		entry.setRevenue(effectiveRevenue);
-		entry.setPricePerTrip(effectivePricePerTrip);
-		entry.setTripCount(request.tripCount());
+		trip.setRevenue(resolveTripRevenue(request.revenue(), trip.getFlatRateType()));
 	}
 
-	private void addNewRevenueEntry(Shift shift, UpdateShiftRevenueEntryRequestDTO request) {
-		ShiftEntryCategory category = request.entryCategory() != null ? request.entryCategory() : ShiftEntryCategory.REGULAR;
-		ShiftRevenueEntry newEntry = buildNewRevenueEntry(
-				shift,
-				category,
-				request.flatRateTypeId(),
-				request.revenue(),
-				request.tripCount(),
-				request.pricePerTrip()
-		);
-		shift.addRevenueEntry(newEntry);
-	}
-
-	private ShiftRevenueEntry buildNewRevenueEntry(
-			Shift shift,
-			ShiftEntryCategory category,
-			Long flatRateTypeId,
-			BigDecimal requestedRevenue,
-			Long tripCount,
-			BigDecimal requestedPricePerTrip
-	) {
+	private ShiftTrip buildNewTrip(Shift shift, Long flatRateTypeId, BigDecimal requestedRevenue) {
 		FlatRateType flatRateType = null;
 		if (flatRateTypeId != null) {
-			flatRateType = flatRateTypeRepository.findById(flatRateTypeId)
+			FlatRateType requested = flatRateTypeRepository.findById(flatRateTypeId)
 					.orElseThrow(() -> new ResourceNotFoundException("domain.flat_rate_type.not_found"));
-		}
-		if (category == ShiftEntryCategory.FLAT_RATE) {
-			flatRateType = shift.findAllowedFlatRateType(flatRateType)
+			flatRateType = shift.findAllowedFlatRateType(requested)
 					.orElseThrow(() -> new BadRequestException("domain.shift.flat_rate_type_not_allowed"));
 		}
 
-		BigDecimal effectivePricePerTrip = calculateEffectivePricePerTrip(requestedPricePerTrip, flatRateType);
-		BigDecimal effectiveRevenue = calculateEffectiveRevenue(requestedRevenue, tripCount, effectivePricePerTrip);
-
-		return shiftRevenueEntryMapper.toEntity(
-				shift,
-				flatRateType,
-				category,
-				effectiveRevenue,
-				effectivePricePerTrip,
-				tripCount
-		);
+		ShiftTrip trip = new ShiftTrip();
+		trip.setFlatRateType(flatRateType);
+		trip.setRevenue(resolveTripRevenue(requestedRevenue, flatRateType));
+		return trip;
 	}
 
-	private BigDecimal calculateEffectivePricePerTrip(BigDecimal requestedPricePerTrip, FlatRateType flatRateType) {
-		if (flatRateType != null && flatRateType.getDefaultPrice() != null) {
-			return flatRateType.getDefaultPrice();
+	/** A flat rate with a default price always uses that price; otherwise the trip needs its own revenue. */
+	private BigDecimal resolveTripRevenue(BigDecimal requestedRevenue, FlatRateType flatRateType) {
+		BigDecimal revenue = flatRateType != null && flatRateType.getDefaultPrice() != null
+				? flatRateType.getDefaultPrice()
+				: requestedRevenue;
+		if (revenue == null || revenue.signum() <= 0) {
+			throw new BadRequestException("domain.shift_trip.revenue_required");
 		}
-		return requestedPricePerTrip;
-	}
-
-	private BigDecimal calculateEffectiveRevenue(BigDecimal requestedRevenue, Long tripCount, BigDecimal effectivePricePerTrip) {
-		if (requestedRevenue != null) {
-			return requestedRevenue;
-		} else if (tripCount != null && effectivePricePerTrip != null) {
-			return effectivePricePerTrip.multiply(BigDecimal.valueOf(tripCount));
-		}
-		throw new IllegalArgumentException("Either 'revenue' or ('tripCount' and 'pricePerTrip') must be provided.");
+		return revenue;
 	}
 
 	@Transactional(readOnly = true)
@@ -260,15 +206,7 @@ public class ShiftService {
 
 	@Transactional(readOnly = true)
 	public ShiftResponseDTO getMyShiftById(Long userId, Long shiftId) {
-		Driver driver = driverRepository.findByUserId(userId)
-				.orElseThrow(() -> new ResourceNotFoundException("domain.driver.not_found"));
-
-		Shift shift = shiftRepository.findById(shiftId)
-				.orElseThrow(() -> new ResourceNotFoundException("domain.shift.not_found"));
-
-		if (!shift.getDriver().getId().equals(driver.getId())) {
-			throw new ResourceNotFoundException("domain.shift.not_found");
-		}
+		Shift shift = findOwnShift(userId, shiftId);
 
 		return shiftMapper.toDto(shift);
 	}
@@ -286,7 +224,7 @@ public class ShiftService {
 				request.shiftStart(),
 				request.shiftEnd(),
 				request.weeklyDriverRent(),
-				request.revenues()
+				request.trips()
 		);
 
 		return createShiftInternal(internalRequest, ShiftStatus.PENDING);
@@ -318,22 +256,11 @@ public class ShiftService {
 				request.shiftEnd()
 		);
 
-		Driver driver = driverRepository.findByUserId(userId)
-				.orElseThrow(() -> new ResourceNotFoundException("domain.driver.not_found"));
-
-		Shift shift = shiftRepository.findById(shiftId)
-				.orElseThrow(() -> new ResourceNotFoundException("domain.shift.not_found"));
-
-		if (!shift.getDriver().getId().equals(driver.getId())) {
-			throw new ResourceNotFoundException("domain.shift.not_found");
-		}
-
-		if (shift.getStatus() != ShiftStatus.PENDING) {
-			throw new ForbiddenException("domain.shift.cannot_modify_approved");
-		}
+		Shift shift = findOwnShift(userId, shiftId);
+		requirePending(shift);
 
 		updateShiftMetadata(shift, request);
-		syncRevenueEntries(shift, request.revenues());
+		syncTrips(shift, request.trips());
 		shiftSettlementCalculator.calculate(shift, request.weeklyDriverRent());
 
 		Shift saved = shiftRepository.save(shift);
@@ -342,6 +269,14 @@ public class ShiftService {
 
 	@Transactional
 	public void deleteMyShift(Long userId, Long shiftId) {
+		Shift shift = findOwnShift(userId, shiftId);
+		requirePending(shift);
+
+		shiftRepository.delete(shift);
+	}
+
+	/** The driver's own shift; another driver's shift is reported as not found so its existence is not revealed. */
+	private Shift findOwnShift(Long userId, Long shiftId) {
 		Driver driver = driverRepository.findByUserId(userId)
 				.orElseThrow(() -> new ResourceNotFoundException("domain.driver.not_found"));
 
@@ -352,10 +287,12 @@ public class ShiftService {
 			throw new ResourceNotFoundException("domain.shift.not_found");
 		}
 
+		return shift;
+	}
+
+	private void requirePending(Shift shift) {
 		if (shift.getStatus() != ShiftStatus.PENDING) {
 			throw new ForbiddenException("domain.shift.cannot_modify_approved");
 		}
-
-		shiftRepository.delete(shift);
 	}
 }

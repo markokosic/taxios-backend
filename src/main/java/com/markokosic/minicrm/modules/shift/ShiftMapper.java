@@ -14,7 +14,6 @@ import com.markokosic.minicrm.modules.driver.RemunerationConfigMapper;
 import com.markokosic.minicrm.modules.driver.dto.response.AllowedFlatRateTypeDTO;
 import com.markokosic.minicrm.modules.driver.dto.response.RemunerationConfigResponseDTO;
 import com.markokosic.minicrm.modules.driver.model.DriverRemunerationConfig;
-import com.markokosic.minicrm.modules.shift.model.ShiftRevenueEntry;
 import java.util.List;
 import java.util.ArrayList;
 import java.util.Set;
@@ -22,7 +21,7 @@ import java.util.HashSet;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
-@Mapper(componentModel = "spring", uses = {ShiftRevenueEntryMapper.class, ShiftSettlementMapper.class})
+@Mapper(componentModel = "spring", uses = {ShiftTripMapper.class, ShiftSettlementMapper.class})
 public abstract class ShiftMapper {
 
     @Autowired
@@ -53,7 +52,7 @@ public abstract class ShiftMapper {
 	@Mapping(target = "odometerEnd", source = "dto.odometerEnd")
 	@Mapping(target = "shiftStart", source = "dto.shiftStart")
 	@Mapping(target = "shiftEnd", source = "dto.shiftEnd")
-	@Mapping(target = "revenues", ignore = true)
+	@Mapping(target = "trips", ignore = true)
 	@Mapping(target = "settlement", ignore = true)
 	@Mapping(target = "appliedRemunerationConfigs", ignore = true)
 	@Mapping(target = "allowedFlatRateTypes", ignore = true)
@@ -68,7 +67,7 @@ public abstract class ShiftMapper {
 	@Mapping(source = "driver", target = "driver")
 	@Mapping(source = "car", target = "car")
 	@Mapping(expression = "java(entity.getKilometersDriven())", target = "kilometersDriven")
-	@Mapping(source = "revenues", target = "revenues")
+	@Mapping(source = "trips", target = "trips")
 	@Mapping(expression = "java(mapAppliedConfigs(entity))", target = "appliedRemunerationConfigs")
 	@Mapping(expression = "java(mapAllowedFlatRateTypes(entity))", target = "allowedFlatRateTypes")
 	public abstract ShiftResponseDTO toDto(Shift entity);

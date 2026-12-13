@@ -15,8 +15,7 @@ import com.markokosic.minicrm.modules.remuneration.PercentageRemunerationCalcula
 import com.markokosic.minicrm.modules.remuneration.WeeklyFixedRateRemunerationCalculator;
 import com.markokosic.minicrm.modules.shift.ShiftSettlementMapper;
 import com.markokosic.minicrm.modules.shift.model.Shift;
-import com.markokosic.minicrm.modules.shift.model.ShiftEntryCategory;
-import com.markokosic.minicrm.modules.shift.model.ShiftRevenueEntry;
+import com.markokosic.minicrm.modules.shift.model.ShiftTrip;
 import com.markokosic.minicrm.modules.shift.model.ShiftSettlement;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -56,7 +55,7 @@ class ShiftSettlementCalculatorTest {
         Shift shift = new Shift();
         shift.setDriver(driver);
         shift.setAppliedRemunerationConfigs(new ArrayList<>(driver.getActiveRemunerationConfigs()));
-        shift.setRevenues(new ArrayList<>());
+        shift.setTrips(new ArrayList<>());
 
         assertThrows(BadRequestException.class, () -> calculator.calculate(shift, null));
         assertThrows(BadRequestException.class, () -> calculator.calculate(shift, new BigDecimal("-10.00")));
@@ -73,15 +72,13 @@ class ShiftSettlementCalculatorTest {
         shift.setDriver(driver);
         shift.setAppliedRemunerationConfigs(new ArrayList<>(driver.getActiveRemunerationConfigs()));
 
-        ShiftRevenueEntry entry1 = new ShiftRevenueEntry();
-        entry1.setEntryCategory(ShiftEntryCategory.REGULAR);
+        ShiftTrip entry1 = new ShiftTrip();
         entry1.setRevenue(new BigDecimal("200.00"));
 
-        ShiftRevenueEntry entry2 = new ShiftRevenueEntry();
-        entry2.setEntryCategory(ShiftEntryCategory.REGULAR);
+        ShiftTrip entry2 = new ShiftTrip();
         entry2.setRevenue(new BigDecimal("100.00"));
 
-        shift.setRevenues(new ArrayList<>(List.of(entry1, entry2)));
+        shift.setTrips(new ArrayList<>(List.of(entry1, entry2)));
 
         ShiftSettlement settlement = calculator.calculate(shift, new BigDecimal("400.00"));
 
@@ -104,10 +101,9 @@ class ShiftSettlementCalculatorTest {
         shift.setDriver(driver);
         shift.setAppliedRemunerationConfigs(new ArrayList<>(driver.getActiveRemunerationConfigs()));
 
-        ShiftRevenueEntry entry = new ShiftRevenueEntry();
-        entry.setEntryCategory(ShiftEntryCategory.REGULAR);
+        ShiftTrip entry = new ShiftTrip();
         entry.setRevenue(new BigDecimal("150.00"));
-        shift.setRevenues(new ArrayList<>(List.of(entry)));
+        shift.setTrips(new ArrayList<>(List.of(entry)));
 
         ShiftSettlement settlement = calculator.calculate(shift, BigDecimal.ZERO);
 
@@ -129,7 +125,7 @@ class ShiftSettlementCalculatorTest {
         Shift shift = new Shift();
         shift.setDriver(driver);
         shift.setAppliedRemunerationConfigs(new ArrayList<>(driver.getActiveRemunerationConfigs()));
-        shift.setRevenues(new ArrayList<>());
+        shift.setTrips(new ArrayList<>());
 
         assertThrows(BadRequestException.class, () -> calculator.calculate(shift, new BigDecimal("100.00")));
     }
@@ -146,10 +142,9 @@ class ShiftSettlementCalculatorTest {
         shift.setDriver(driver);
         shift.setAppliedRemunerationConfigs(new ArrayList<>(driver.getActiveRemunerationConfigs()));
 
-        ShiftRevenueEntry entry = new ShiftRevenueEntry();
-        entry.setEntryCategory(ShiftEntryCategory.REGULAR);
+        ShiftTrip entry = new ShiftTrip();
         entry.setRevenue(new BigDecimal("200.00"));
-        shift.setRevenues(new ArrayList<>(List.of(entry)));
+        shift.setTrips(new ArrayList<>(List.of(entry)));
 
         ShiftSettlement settlement = calculator.calculate(shift, null);
 
@@ -174,15 +169,13 @@ class ShiftSettlementCalculatorTest {
         shift.setAppliedRemunerationConfigs(new ArrayList<>(driver.getActiveRemunerationConfigs()));
 
         // Multiple regular entries whose total revenue yields less than min payout
-        ShiftRevenueEntry entry1 = new ShiftRevenueEntry();
-        entry1.setEntryCategory(ShiftEntryCategory.REGULAR);
+        ShiftTrip entry1 = new ShiftTrip();
         entry1.setRevenue(new BigDecimal("40.00"));
 
-        ShiftRevenueEntry entry2 = new ShiftRevenueEntry();
-        entry2.setEntryCategory(ShiftEntryCategory.REGULAR);
+        ShiftTrip entry2 = new ShiftTrip();
         entry2.setRevenue(new BigDecimal("60.00"));
 
-        shift.setRevenues(new ArrayList<>(List.of(entry1, entry2)));
+        shift.setTrips(new ArrayList<>(List.of(entry1, entry2)));
 
         ShiftSettlement settlement = calculator.calculate(shift, null);
 
@@ -214,18 +207,11 @@ class ShiftSettlementCalculatorTest {
         shift.setAppliedRemunerationConfigs(new ArrayList<>(driver.getActiveRemunerationConfigs()));
 
         // Regular entry: 80.00 -> 45% = 36.00 -> min payout triggers = 50.00
-        ShiftRevenueEntry regularEntry = new ShiftRevenueEntry();
-        regularEntry.setEntryCategory(ShiftEntryCategory.REGULAR);
+        ShiftTrip regularEntry = new ShiftTrip();
         regularEntry.setRevenue(new BigDecimal("80.00"));
 
-        // Flat rate entry: 2 trips @ 15.00 flat payout = 30.00 driver earnings; revenue = 70.00
-        ShiftRevenueEntry flatEntry = new ShiftRevenueEntry();
-        flatEntry.setEntryCategory(ShiftEntryCategory.FLAT_RATE);
-        flatEntry.setFlatRateType(flatRateType);
-        flatEntry.setTripCount(2L);
-        flatEntry.setRevenue(new BigDecimal("70.00"));
-
-        shift.setRevenues(new ArrayList<>(List.of(regularEntry, flatEntry)));
+        // Flat rate: 2 trips @ 35.00 = 70.00 revenue; driver gets 15.00 flat payout per shift
+        shift.setTrips(new ArrayList<>(List.of(regularEntry, trip(flatRateType, "35.00"), trip(flatRateType, "35.00"))));
 
         ShiftSettlement settlement = calculator.calculate(shift, null);
 
@@ -258,16 +244,14 @@ class ShiftSettlementCalculatorTest {
         shift.setDriver(driver);
         shift.setAppliedRemunerationConfigs(new ArrayList<>(driver.getActiveRemunerationConfigs()));
 
-        ShiftRevenueEntry cash = new ShiftRevenueEntry();
-        cash.setEntryCategory(ShiftEntryCategory.REGULAR);
+        ShiftTrip cash = new ShiftTrip();
         cash.setRevenue(new BigDecimal("40.00")); // 50% = 20 -> min payout triggers 50.00
 
-        ShiftRevenueEntry flat = new ShiftRevenueEntry();
-        flat.setEntryCategory(ShiftEntryCategory.FLAT_RATE);
+        ShiftTrip flat = new ShiftTrip();
         flat.setFlatRateType(flatRateType);
         flat.setRevenue(new BigDecimal("76.00")); // driver gets 100.00 flat rate payout per shift
 
-        shift.setRevenues(new ArrayList<>(List.of(cash, flat)));
+        shift.setTrips(new ArrayList<>(List.of(cash, flat)));
 
         ShiftSettlement settlement = calculator.calculate(shift, null);
 
@@ -291,12 +275,13 @@ class ShiftSettlementCalculatorTest {
         shift.setDriver(driver);
         shift.setAppliedRemunerationConfigs(new ArrayList<>(driver.getActiveRemunerationConfigs()));
 
-        ShiftRevenueEntry flat = new ShiftRevenueEntry();
-        flat.setEntryCategory(ShiftEntryCategory.FLAT_RATE);
-        flat.setTripCount(10L);
-        flat.setRevenue(new BigDecimal("38.00"));
-
-        shift.setRevenues(new ArrayList<>(List.of(flat)));
+        // 10 trips @ 3.80 = 38.00 revenue; the config without a flat rate type applies to every flat rate
+        FlatRateType anyType = flatRateType(7L, "CITY");
+        List<ShiftTrip> trips = new ArrayList<>();
+        for (int i = 0; i < 10; i++) {
+            trips.add(trip(anyType, "3.80"));
+        }
+        shift.setTrips(trips);
 
         ShiftSettlement settlement = calculator.calculate(shift, null);
 
@@ -317,19 +302,18 @@ class ShiftSettlementCalculatorTest {
         return type;
     }
 
-    private ShiftRevenueEntry entry(ShiftEntryCategory category, FlatRateType type, String revenue) {
-        ShiftRevenueEntry entry = new ShiftRevenueEntry();
-        entry.setEntryCategory(category);
-        entry.setFlatRateType(type);
-        entry.setRevenue(new BigDecimal(revenue));
-        return entry;
+    private ShiftTrip trip(FlatRateType type, String revenue) {
+        ShiftTrip trip = new ShiftTrip();
+        trip.setFlatRateType(type);
+        trip.setRevenue(new BigDecimal(revenue));
+        return trip;
     }
 
-    private Shift shiftFor(Driver driver, ShiftRevenueEntry... entries) {
+    private Shift shiftFor(Driver driver, ShiftTrip... trips) {
         Shift shift = new Shift();
         shift.setDriver(driver);
         shift.setAppliedRemunerationConfigs(new ArrayList<>(driver.getActiveRemunerationConfigs()));
-        shift.setRevenues(new ArrayList<>(List.of(entries)));
+        shift.setTrips(new ArrayList<>(List.of(trips)));
         return shift;
     }
 
@@ -357,7 +341,7 @@ class ShiftSettlementCalculatorTest {
         Driver driver = new Driver();
         driver.initializeWithRemunerationConfigs(List.of(fixedPerShift("80.00")));
 
-        ShiftSettlement settlement = calculator.calculate(shiftFor(driver, entry(ShiftEntryCategory.REGULAR, null, "300.00")), null);
+        ShiftSettlement settlement = calculator.calculate(shiftFor(driver, trip(null, "300.00")), null);
 
         assertEquals(new BigDecimal("300.00"), settlement.getTotalRevenue());
         assertEquals(new BigDecimal("80.00"), settlement.getDriverRemuneration());
@@ -380,7 +364,7 @@ class ShiftSettlementCalculatorTest {
         Driver driver = new Driver();
         driver.initializeWithRemunerationConfigs(List.of(percentage("0.4000"), fixedPerShift("50.00")));
 
-        ShiftSettlement settlement = calculator.calculate(shiftFor(driver, entry(ShiftEntryCategory.REGULAR, null, "200.00")), null);
+        ShiftSettlement settlement = calculator.calculate(shiftFor(driver, trip(null, "200.00")), null);
 
         // 40% of 200 = 80, plus 50 fixed
         assertEquals(new BigDecimal("130.00"), settlement.getDriverRemuneration());
@@ -394,8 +378,8 @@ class ShiftSettlementCalculatorTest {
         driver.initializeWithRemunerationConfigs(List.of(percentage("0.4000"), fixedPerShift("50.00"), flatPercentage("0.1500", null)));
 
         ShiftSettlement settlement = calculator.calculate(shiftFor(driver,
-                entry(ShiftEntryCategory.REGULAR, null, "200.00"),
-                entry(ShiftEntryCategory.FLAT_RATE, type, "100.00")), null);
+                trip(null, "200.00"),
+                trip(type, "100.00")), null);
 
         // 80 (40% cash) + 15 (15% of 100 flat ride) + 50 fixed
         assertEquals(new BigDecimal("300.00"), settlement.getTotalRevenue());
@@ -411,8 +395,8 @@ class ShiftSettlementCalculatorTest {
         driver.initializeWithRemunerationConfigs(List.of(percentage("0.4000"), flatPercentage("0.1000", null), flatPercentage("0.2000", vieGraz)));
 
         ShiftSettlement settlement = calculator.calculate(shiftFor(driver,
-                entry(ShiftEntryCategory.FLAT_RATE, vieGraz, "100.00"),
-                entry(ShiftEntryCategory.FLAT_RATE, airport, "100.00")), null);
+                trip(vieGraz, "100.00"),
+                trip(airport, "100.00")), null);
 
         // 20% of 100 for Wien-Graz, global 10% of 100 for the airport ride
         assertEquals(new BigDecimal("30.00"), settlement.getDriverRemuneration());
@@ -428,8 +412,8 @@ class ShiftSettlementCalculatorTest {
         driver.initializeWithRemunerationConfigs(List.of(weekly, flatPercentage("0.1500", null)));
 
         ShiftSettlement settlement = calculator.calculate(shiftFor(driver,
-                entry(ShiftEntryCategory.REGULAR, null, "200.00"),
-                entry(ShiftEntryCategory.FLAT_RATE, type, "100.00")), new BigDecimal("0.00"));
+                trip(null, "200.00"),
+                trip(type, "100.00")), new BigDecimal("0.00"));
 
         // cash 200 stays with the driver, 15% of the 100 flat ride on top
         assertEquals(new BigDecimal("215.00"), settlement.getDriverRemuneration());
@@ -442,7 +426,7 @@ class ShiftSettlementCalculatorTest {
         Driver driver = new Driver();
         driver.initializeWithRemunerationConfigs(List.of(percentage("0.4000")));
 
-        ShiftSettlement settlement = calculator.calculate(shiftFor(driver, entry(ShiftEntryCategory.FLAT_RATE, type, "100.00")), null);
+        ShiftSettlement settlement = calculator.calculate(shiftFor(driver, trip(type, "100.00")), null);
 
         assertEquals(new BigDecimal("100.00"), settlement.getTotalRevenue());
         assertEquals(new BigDecimal("0.00"), settlement.getDriverRemuneration());
@@ -455,7 +439,7 @@ class ShiftSettlementCalculatorTest {
         Driver driver = new Driver();
         driver.initializeWithRemunerationConfigs(List.of(fixedPerShift("60.00")));
 
-        ShiftSettlement settlement = calculator.calculate(shiftFor(driver, entry(ShiftEntryCategory.FLAT_RATE, type, "100.00")), null);
+        ShiftSettlement settlement = calculator.calculate(shiftFor(driver, trip(type, "100.00")), null);
 
         assertEquals(new BigDecimal("60.00"), settlement.getDriverRemuneration());
         assertEquals(new BigDecimal("40.00"), settlement.getCompanyRemuneration());
@@ -485,7 +469,7 @@ class ShiftSettlementCalculatorTest {
         Driver driver = new Driver();
         driver.initializeWithRemunerationConfigs(List.of(percentageWithMinPayout("0.4000", "50.00")));
 
-        ShiftSettlement settlement = calculator.calculate(shiftFor(driver, entry(ShiftEntryCategory.FLAT_RATE, type, "100.00")), null);
+        ShiftSettlement settlement = calculator.calculate(shiftFor(driver, trip(type, "100.00")), null);
 
         assertEquals(new BigDecimal("100.00"), settlement.getTotalRevenue());
         assertEquals(new BigDecimal("50.00"), settlement.getDriverRemuneration());
@@ -501,5 +485,22 @@ class ShiftSettlementCalculatorTest {
 
         assertEquals(new BigDecimal("0.00"), settlement.getDriverRemuneration());
         assertEquals(new BigDecimal("0.00"), settlement.getCompanyRemuneration());
+    }
+
+    @Test
+    void calculate_SplittingFlatRateRevenueIntoSingleTrips_KeepsSettlement() {
+        // migration 19 turns one entry "3 trips, 11.70" into three trips of 3.90
+        FlatRateType type = flatRateType(1L, "CITY");
+        Driver driver = new Driver();
+        driver.initializeWithRemunerationConfigs(List.of(percentage("0.4000"), flatPercentage("0.2000", null)));
+
+        ShiftSettlement combined = calculator.calculate(shiftFor(driver,
+                trip(null, "120.00"), trip(type, "11.70")), null);
+        ShiftSettlement split = calculator.calculate(shiftFor(driver,
+                trip(null, "120.00"), trip(type, "3.90"), trip(type, "3.90"), trip(type, "3.90")), null);
+
+        assertEquals(combined.getTotalRevenue(), split.getTotalRevenue());
+        assertEquals(combined.getDriverRemuneration(), split.getDriverRemuneration());
+        assertEquals(combined.getCompanyRemuneration(), split.getCompanyRemuneration());
     }
 }
